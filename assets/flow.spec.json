@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "title": "红外弱小目标检测流程",
+  "direction": "TB",
+  "style": {
+    "palette": "mono",
+    "fontFamily": "Microsoft YaHei",
+    "fontSize": 18,
+    "lineWidth": 1.4
+  },
+  "nodes": [
+    { "id": "input", "type": "data", "label": "输入红外图像" },
+    { "id": "preprocess", "type": "process", "label": "预处理与配准" },
+    { "id": "feature", "type": "process", "label": "多尺度特征提取" },
+    { "id": "candidate", "type": "process", "label": "候选目标生成" },
+    { "id": "decision", "type": "decision", "label": "置信度达标？" },
+    { "id": "refine", "type": "process", "label": "精修与复检" },
+    { "id": "output", "type": "data", "label": "输出目标掩膜" }
+  ],
+  "edges": [
+    { "id": "e1", "from": "input", "to": "preprocess" },
+    { "id": "e2", "from": "preprocess", "to": "feature" },
+    { "id": "e3", "from": "feature", "to": "candidate" },
+    { "id": "e4", "from": "candidate", "to": "decision" },
+    { "id": "e5", "from": "decision", "to": "output", "label": "是" },
+    { "id": "e6", "from": "decision", "to": "refine", "label": "否", "style": "dashed" },
+    { "id": "e7", "from": "refine", "to": "output" }
+  ]
+}

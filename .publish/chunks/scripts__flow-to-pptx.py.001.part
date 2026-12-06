@@ -1,0 +1,493 @@
+#!/usr/bin/env python3
+import json
+import sys
+from collections import defaultdict, deque
+from pathlib import Path
+
+from PIL import ImageFont
+from pptx import Presentation
+from pptx.dml.color import RGBColor
+from pptx.enum.dml import MSO_LINE_DASH_STYLE
+from pptx.enum.shapes import MSO_CONNECTOR, MSO_SHAPE, MSO_SHAPE_TYPE
+from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
+from pptx.oxml.xmlchemy import OxmlElement
+from pptx.util import Inches, Pt
+
+
+BLACK = RGBColor(0, 0, 0)
+WHITE = RGBColor(255, 255, 255)
+EPS = 0.0001
+STANDARD_SLIDE = (13.333, 7.5)
+TITLE_AREA = 1.25
+SIDE_MARGIN = 0.55
+BOTTOM_MARGIN = 0.45
+MIN_FONT_SIZE = 12
+TEXT_PAD_X = 0.16
+TEXT_PAD_Y = 0.12
+SHAPES = {
+    "process": MSO_SHAPE.FLOWCHART_PROCESS,
+    "decision": MSO_SHAPE.FLOWCHART_DECISION,
+    "terminator": MSO_SHAPE.FLOWCHART_TERMINATOR,
+    "data": MSO_SHAPE.PARALLELOGRAM,
+    "document": MSO_SHAPE.FLOWCHART_DOCUMENT,
+    "subprocess": MSO_SHAPE.FLOWCHART_PREDEFINED_PROCESS,
+}
+NODE_SIZES = {
+    "process": (2.25, 0.82),
+    "decision": (2.05, 1.18),
+    "terminator": (1.75, 0.68),
+    "data": (2.25, 0.82),
+    "document": (2.25, 0.92),
+    "subprocess": (2.25, 0.82),
+}
+FONT_CANDIDATES = {
+    "Microsoft YaHei": [r"C:\Windows\Fonts\msyh.ttc", r"C:\Windows\Fonts\msyh.ttf"],
+    "Noto Sans CJK SC": [r"C:\Windows\Fonts\NotoSansCJK-Regular.ttc"],
+    "Source Han Sans SC": [r"C:\Windows\Fonts\SourceHanSansSC-Regular.otf"],
+}
+
+
+def load_spec(path):
+    spec = json.loads(Path(path).read_text(encoding="utf-8"))
+    if spec.get("version") != 1:
+        raise ValueError("version must be 1")
+    if spec.get("direction") not in {"TB", "LR"}:
+        raise ValueError("direction must be TB or LR")
+    if spec.get("style", {}).get("palette") != "mono":
+        raise ValueError("style.palette must be mono")
+    nodes = spec.get("nodes")
+    edges = spec.get("edges")
+    if not isinstance(nodes, list) or not nodes:
+        raise ValueError("at least one node is required")
+    if not isinstance(edges, list):
+        raise ValueError("edges must be an array")
+    ids = set()
+    for node in nodes:
+        if not node.get("id") or not node.get("label"):
+            raise ValueError("each node needs id and label")
+        if node["id"] in ids:
+            raise ValueError(f"duplicate node id: {node['id']}")
+        if node.get("type") not in SHAPES:
+            raise ValueError(f"unsupported node type: {node.get('type')}")
+        ids.add(node["id"])
+    edge_ids = set()
+    for edge in edges:
+        if not edge.get("id"):
+            raise ValueError("each edge needs a non-empty id")
+        if edge["id"] in edge_ids:
+            raise ValueError(f"duplicate edge id: {edge['id']}")
+        edge_ids.add(edge["id"])
+        if edge.get("from") not in ids or edge.get("to") not in ids:
+            raise ValueError(f"dangling edge: {edge.get('from')} -> {edge.get('to')}")
+    return spec
+
+
+def build_layers(spec):
+    nodes = spec["nodes"]
+    edges = spec["edges"]
+    indegree = {node["id"]: 0 for node in nodes}
+    outgoing = defaultdict(list)
+    for edge in edges:
+        indegree[edge["to"]] += 1
+        outgoing[edge["from"]].append(edge["to"])
+    queue = deque(node["id"] for node in nodes if indegree[node["id"]] == 0)
+    layers = []
+    placed = set()
+    while queue:
+        layer = list(queue)
+        queue.clear()
+        layers.append(layer)
+        for node_id in layer:
+            placed.add(node_id)
+            for target in outgoing[node_id]:
+                indegree[target] -= 1
+                if indegree[target] == 0:
+                    queue.append(target)
+    remaining = [node["id"] for node in nodes if node["id"] not in placed]
+    for node_id in remaining:
+        layers.append([node_id])
+    return layers
+
+
+def load_font(font_family, size_pt):
+    pixel_size = max(8, int(round(size_pt * 96 / 72)))
+    candidates = FONT_CANDIDATES.get(font_family, [])
+    candidates += [r"C:\Windows\Fonts\msyh.ttc", r"C:\Windows\Fonts\simhei.ttf"]
+    for path in candidates:
+        if Path(path).exists():
+            return ImageFont.truetype(path, pixel_size)
+    return ImageFont.load_default()
+
+
+def text_width(text, font):
+    return font.getlength(text) / 96
+
+
+def line_height(font):
+    box = font.getbbox("国Ag")
+    return max(0.12, (box[3] - box[1]) / 96 * 1.22)
+
+
+def tokenize(text):
+    tokens = []
+    buffer = ""
+    for char in text:
+        if char.isascii() and (char.isalnum() or char in "/-_."):
+            buffer += char
+        else:
+            if buffer:
+                tokens.append(buffer)
+                buffer = ""
+            tokens.append(char)
+    if buffer:
+        tokens.append(buffer)
+    return tokens
+
+
+def wrap_text(text, font, max_width):
+    lines = []
+    for paragraph in str(text).split("\n"):
+        if not paragraph:
+            lines.append("")
+            continue
+        current = ""
+        for token in tokenize(paragraph):
+            trial = current + token
+            if current and text_width(trial, font) > max_width:
+                lines.append(current.rstrip())
+                current = token.lstrip()
+            else:
+                current = trial
+        lines.append(current.rstrip())
+    return lines or [""]
+
+
+def measure_node(node, font_size, font_family):
+    base_width, base_height = NODE_SIZES[node["type"]]
+    font = load_font(font_family, font_size)
+    height_per_line = line_height(font)
+    best = None
+    for extra_width in [0, 0.25, 0.5, 0.75, 1.0, 1.5, 2.0]:
+        candidate_width = base_width + extra_width
+        if node["type"] == "decision":
+            max_text_width = candidate_width / 2 - TEXT_PAD_X
+        else:
+            max_text_width = candidate_width - 2 * TEXT_PAD_X
+        lines = wrap_text(node["label"], font, max_text_width)
+        measured_width = max(text_width(line, font) for line in lines)
+        measured_height = len(lines) * height_per_line
+        if node["type"] == "decision":
+            width = max(base_width, 2 * (measured_width + TEXT_PAD_X))
+            height = max(base_height, 2 * (measured_height + TEXT_PAD_Y))
+        else:
+            width = max(base_width, measured_width + 2 * TEXT_PAD_X)
+            height = max(base_height, measured_height + 2 * TEXT_PAD_Y)
+        score = width * height + max(0, len(lines) - 3) * 0.4
+        if best is None or score < best[0]:
+            best = (score, width, height, lines, measured_width, measured_height)
+    _, width, height, lines, measured_width, measured_height = best
+    return {
+        "width": width,
+        "height": height,
+        "lines": lines,
+        "text_width": measured_width,
+        "text_height": measured_height,
+        "line_height": height_per_line,
+    }
+
+
+def align_main_children(spec, positions, layer_index, direction):
+    requests = defaultdict(list)
+    positive_labels = {"是", "yes", "y", "true", "通过"}
+    for node in spec["nodes"]:
+        if node.get("type") != "decision":
+            continue
+        outgoing_edges = [edge for edge in spec["edges"] if edge["from"] == node["id"]]
+        if len(outgoing_edges) < 2:
+            continue
+        main_edge = next((edge for edge in outgoing_edges if str(edge.get("label", "")).strip().lower() in positive_labels), None)
+        if main_edge is None:
+            main_edge = next((edge for edge in outgoing_edges if layer_index[edge["to"]] > layer_index[node["id"]]), None)
+        if main_edge is None:
+            continue
+        target_id = main_edge["to"]
+        if layer_index[target_id] != layer_index[node["id"]] + 1:
+            continue
+        requests[layer_index[target_id]].append((node["id"], target_id))
+    for depth, pairs in requests.items():
+        deltas = []
+        for source_id, target_id in pairs:
+            sx, sy, sw, sh = positions[source_id]
+            tx, ty, tw, th = positions[target_id]
+            if direction == "TB":
+                deltas.append((sx + sw / 2) - (tx + tw / 2))
+            else:
+                deltas.append((sy + sh / 2) - (ty + th / 2))
+        delta = sum(deltas) / len(deltas)
+        for node_id, node_depth in layer_index.items():
+            if node_depth != depth:
+                continue
+            x, y, width, height = positions[node_id]
+            if direction == "TB":
+                positions[node_id] = (x + delta, y, width, height)
+            else:
+                positions[node_id] = (x, y + delta, width, height)
+
+
+def layout_natural(spec, font_size):
+    direction = spec["direction"]
+    font_family = spec.get("style", {}).get("fontFamily", "Microsoft YaHei")
+    node_metrics = {node["id"]: measure_node(node, font_size, font_family) for node in spec["nodes"]}
+    layers = build_layers(spec)
+    layer_index = {}
+    positions = {}
+    layer_bounds = {}
+    edge_counts = defaultdict(int)
+    temporary_layers = {node_id: depth for depth, layer in enumerate(layers) for node_id in layer}
+    for edge in spec["edges"]:
+        depth_delta = temporary_layers[edge["to"]] - temporary_layers[edge["from"]]
+        if depth_delta == 1:
+            edge_counts[temporary_layers[edge["from"]]] += 1
+
+    if direction == "TB":
+        y = 0.0
+        for depth, layer in enumerate(layers):
+            layer_height = max(node_metrics[node_id]["height"] for node_id in layer)
+            gap = 0.55 + 0.22 * edge_counts.get(depth, 0)
+            widths = [node_metrics[node_id]["width"] for node_id in layer]
+            gap_x = 0.55
+            total_width = sum(widths) + gap_x * (len(layer) - 1)
+            x = -total_width / 2
+            layer_top = y
+            for node_id, width in zip(layer, widths):
+                metrics = node_metrics[node_id]
+                positions[node_id] = (x, y, width, metrics["height"])
+                layer_index[node_id] = depth
+                x += width + gap_x
+            layer_bounds[depth] = (layer_top, layer_top + layer_height)
+            y += layer_height + gap
+    else:
+        x = 0.0
+        for depth, layer in enumerate(layers):
+            layer_width = max(node_metrics[node_id]["width"] for node_id in layer)
+            gap = 0.55 + 0.22 * edge_counts.get(depth, 0)
+            heights = [node_metrics[node_id]["height"] for node_id in layer]
+            gap_y = 0.55
+            total_height = sum(heights) + gap_y * (len(layer) - 1)
+            y = -total_height / 2
+            layer_left = x
+            for node_id, height in zip(layer, heights):
+                metrics = node_metrics[node_id]
+                positions[node_id] = (x, y, metrics["width"], height)
+                layer_index[node_id] = depth
+                y += height + gap_y
+            layer_bounds[depth] = (layer_left, layer_left + layer_width)
+            x += layer_width + gap
+    align_main_children(spec, positions, layer_index, direction)
+    return node_metrics, positions, layer_index, layer_bounds
+
+
+def edge_kind(edge, layer_index):
+    depth_delta = layer_index[edge["to"]] - layer_index[edge["from"]]
+    if depth_delta == 1:
+        return "adjacent"
+    if depth_delta == 0:
+        return "same"
+    return "skip"
+
+
+def segment_key(start, end):
+    first = (round(start[0], 4), round(start[1], 4))
+    second = (round(end[0], 4), round(end[1], 4))
+    return tuple(sorted((first, second)))
+
+
+def segments_cross(first_start, first_end, second_start, second_end):
+    first_horizontal = abs(first_start[1] - first_end[1]) < EPS
+    second_horizontal = abs(second_start[1] - second_end[1]) < EPS
+    if first_horizontal == second_horizontal:
+        return False
+    if first_horizontal:
+        horizontal_start, horizontal_end = first_start, first_end
+        vertical_start, vertical_end = second_start, second_end
+    else:
+        horizontal_start, horizontal_end = second_start, second_end
+        vertical_start, vertical_end = first_start, first_end
+    x = vertical_start[0]
+    y = horizontal_start[1]
+    return (
+        min(horizontal_start[0], horizontal_end[0]) - EPS <= x <= max(horizontal_start[0], horizontal_end[0]) + EPS
+        and min(vertical_start[1], vertical_end[1]) - EPS <= y <= max(vertical_start[1], vertical_end[1]) + EPS
+    )
+
+
+def merge_points(*groups):
+    merged = []
+    for group in groups:
+        for point in group:
+            if merged and abs(point[0] - merged[-1][0]) + abs(point[1] - merged[-1][1]) < EPS:
+                continue
+            merged.append(point)
+    return merged
+
+
+def simplify_points(points):
+    simplified = []
+    for point in points:
+        if simplified and abs(point[0] - simplified[-1][0]) + abs(point[1] - simplified[-1][1]) < EPS:
+            continue
+        simplified.append(point)
+        while len(simplified) >= 3:
+            first, middle, last = simplified[-3:]
+            horizontal = abs(first[1] - middle[1]) < EPS and abs(middle[1] - last[1]) < EPS
+            vertical = abs(first[0] - middle[0]) < EPS and abs(middle[0] - last[0]) < EPS
+            if horizontal or vertical:
+                simplified.pop(-2)
+            else:
+                break
+    return simplified
+
+
+def astar_orthogonal_route(start, end, positions, used_segments, used_geometry=None):
+    import heapq
+
+    clearance = 0.14
+    used_geometry = used_geometry or []
+    obstacles = []
+    xs = {start[0], end[0]}
+    ys = {start[1], end[1]}
+    for x, y, width, height in positions.values():
+        obstacles.append((x - clearance, y - clearance, width + 2 * clearance, height + 2 * clearance))
+        xs.update([x - clearance, x, x + width / 2, x + width, x + width + clearance])
+        ys.update([y - clearance, y, y + height / 2, y + height, y + height + clearance])
+    min_x = min(xs)
+    max_x = max(xs)
+    min_y = min(ys)
+    max_y = max(ys)
+    for index in range(6):
+        xs.update([min_x - 0.22 * (index + 1), max_x + 0.22 * (index + 1)])
+        ys.update([min_y - 0.22 * (index + 1), max_y + 0.22 * (index + 1)])
+    xs = sorted(round(value, 4) for value in xs)
+    ys = sorted(round(value, 4) for value in ys)
+    xs = sorted(set(xs + [round((first + second) / 2, 4) for first, second in zip(xs, xs[1:])]))
+    ys = sorted(set(ys + [round((first + second) / 2, 4) for first, second in zip(ys, ys[1:])]))
+    x_index = {value: index for index, value in enumerate(xs)}
+    y_index = {value: index for index, value in enumerate(ys)}
+    start_index = (x_index[round(start[0], 4)], y_index[round(start[1], 4)])
+    end_index = (x_index[round(end[0], 4)], y_index[round(end[1], 4)])
+    directions = [(1, 0), (-1, 0), (0, 1), (0, -1)]
+    queue = [(0.0, start_index[0], start_index[1], -1)]
+    costs = {(start_index[0], start_index[1], -1): 0.0}
+    parents = {}
+    found = False
+    terminal_state = None
+    while queue:
+        cost, ix, iy, previous_direction = heapq.heappop(queue)
+        state = (ix, iy, previous_direction)
+        if cost > costs.get(state, float("inf")) + EPS:
+            continue
+        if (ix, iy) == end_index:
+            found = True
+            terminal_state = state
+            break
+        for direction_index, (dx, dy) in enumerate(directions):
+            nx, ny = ix + dx, iy + dy
+            if nx < 0 or ny < 0 or nx >= len(xs) or ny >= len(ys):
+                continue
+            first = (xs[ix], ys[iy])
+            second = (xs[nx], ys[ny])
+            if any(segment_intersects_rect(first, second, obstacle, 0.0) for obstacle in obstacles):
+                continue
+            key = segment_key(first, second)
+            if key in used_segments:
+                continue
+            bend = 0.35 if previous_direction >= 0 and previous_direction != direction_index else 0.0
+            overlap_penalty = sum(0.05 for used_start, used_end in used_geometry if segments_overlap(first, second, used_start, used_end))
+            crossing_penalty = sum(0.05 for used_start, used_end in used_geometry if segments_cross(first, second, used_start, used_end))
+            next_cost = cost + abs(second[0] - first[0]) + abs(second[1] - first[1]) + bend + overlap_penalty + crossing_penalty
+            next_state = (nx, ny, direction_index)
+            if next_cost + EPS >= costs.get(next_state, float("inf")):
+                continue
+            costs[next_state] = next_cost
+            parents[next_state] = state
+            heapq.heappush(queue, (next_cost, nx, ny, direction_index))
+    if not found:
+        return None
+    state = terminal_state
+    points = [(xs[end_index[0]], ys[end_index[1]])]
+    while state in parents:
+        state = parents[state]
+        points.append((xs[state[0]], ys[state[1]]))
+    points.reverse()
+    return simplify_points(points)
+
+
+def node_port(rect, side, fraction):
+    x, y, width, height = rect
+    if side == "right":
+        port = (x + width, y + height * fraction)
+        return port, (port[0] + 0.16, port[1])
+    if side == "left":
+        port = (x, y + height * fraction)
+        return port, (port[0] - 0.16, port[1])
+    if side == "top":
+        port = (x + width * fraction, y)
+        return port, (port[0], port[1] - 0.16)
+    port = (x + width * fraction, y + height)
+    return port, (port[0], port[1] + 0.16)
+
+
+def choose_target_side(edge, positions, layer_index, incoming, direction, node_types):
+    source = positions[edge["from"]]
+    target = positions[edge["to"]]
+    source_center = (source[0] + source[2] / 2, source[1] + source[3] / 2)
+    target_center = (target[0] + target[2] / 2, target[1] + target[3] / 2)
+    target_edges = incoming[edge["to"]]
+    previous_depth = layer_index[edge["to"]] - 1
+    same_previous_edges = [candidate for candidate in target_edges if layer_index[candidate["from"]] == previous_depth]
+    if len(target_edges) == 2 and len(same_previous_edges) == 2:
+        first = positions[same_previous_edges[0]["from"]]
+        second = positions[same_previous_edges[1]["from"]]
+        if direction == "TB":
+            first_center = first[0] + first[2] / 2
+            second_center = second[0] + second[2] / 2
+            if min(first_center, second_center) < target_center[0] < max(first_center, second_center):
+                return "top"
+        else:
+            first_center = first[1] + first[3] / 2
+            second_center = second[1] + second[3] / 2
+            if min(first_center, second_center) < target_center[1] < max(first_center, second_center):
+                return "left"
+    if node_types.get(edge["from"]) == "decision" and layer_index[edge["to"]] > layer_index[edge["from"]] + 1:
+        label = str(edge.get("label", "")).strip().lower()
+        positive = {"是", "yes", "y", "true", "通过"}
+        negative = {"否", "no", "n", "false", "不通过"}
+        if label in positive:
+            return "left" if direction == "TB" else "top"
+        if label in negative:
+            return "right" if direction == "TB" else "bottom"
+    if direction == "TB":
+        delta_x = target_center[0] - source_center[0]
+        delta_y = target_center[1] - source_center[1]
+        if abs(delta_x) > 0.35:
+            return "left" if delta_x > 0 else "right"
+        return "top" if delta_y > 0 else "bottom"
+    delta_x = target_center[0] - source_center[0]
+    delta_y = target_center[1] - source_center[1]
+    if abs(delta_y) > 0.35:
+        return "top" if delta_y > 0 else "bottom"
+    return "left" if delta_x > 0 else "right"
+
+
+def decision_source_port(rect, side):
+    x, y, width, height = rect
+    if side == "left":
+        return (x, y + height / 2)
+    if side == "right":
+        return (x + width, y + height / 2)
+    if side == "top":
+        return (x + width / 2, y)
+    return (x + width / 2, y + height)
+
+
+def choose

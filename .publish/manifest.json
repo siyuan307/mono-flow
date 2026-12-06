@@ -1,0 +1,62 @@
+[
+  {
+    "path": "scripts/flow-to-pptx.py",
+    "chunks": [
+      "scripts__flow-to-pptx.py.001.part",
+      "scripts__flow-to-pptx.py.002.part",
+      "scripts__flow-to-pptx.py.003.part",
+      "scripts__flow-to-pptx.py.004.part"
+    ],
+    "size": 48506,
+    "sha256": "724012ed98f63850003172d502f00b14be65dc77fabd31ecd3fcb9f66c778038"
+  },
+  {
+    "path": "tests/test_layout_engine.py",
+    "chunks": [
+      "tests__test_layout_engine.py.001.part",
+      "tests__test_layout_engine.py.002.part"
+    ],
+    "size": 25040,
+    "sha256": "9220fdcc8ecb4088fcebbde818c1b6c6dd151c30ab0fe63a779aa110da876617"
+  },
+  {
+    "path": "assets/examples/complex-flow-tb.svg",
+    "chunks": [
+      "assets__examples__complex-flow-tb.svg.001.part",
+      "assets__examples__complex-flow-tb.svg.002.part",
+      "assets__examples__complex-flow-tb.svg.003.part",
+      "assets__examples__complex-flow-tb.svg.004.part"
+    ],
+    "size": 52455,
+    "sha256": "3b83602c181bd092b2c6b1ee2ee36787e8d1d8e5675d417895d6f187a98bb010"
+  },
+  {
+    "path": "assets/examples/complex-flow-lr.svg",
+    "chunks": [
+      "assets__examples__complex-flow-lr.svg.001.part",
+      "assets__examples__complex-flow-lr.svg.002.part",
+      "assets__examples__complex-flow-lr.svg.003.part"
+    ],
+    "size": 34483,
+    "sha256": "19799e1f99de68b263bd300e661a97fc95af5d91782037898330059c9f10f3ec"
+  },
+  {
+    "path": "assets/examples/showcase-tb-16x9.svg",
+    "chunks": [
+      "assets__examples__showcase-tb-16x9.svg.001.part",
+      "assets__examples__showcase-tb-16x9.svg.002.part"
+    ],
+    "size": 28628,
+    "sha256": "133c6d04cbd2b315e46ce9804aed0e8eaf356b27120a1773cb69905174ed9070"
+  },
+  {
+    "path": "assets/examples/showcase-lr-16x9.svg",
+    "chunks": [
+      "assets__examples__showcase-lr-16x9.svg.001.part",
+      "assets__examples__showcase-lr-16x9.svg.002.part",
+      "assets__examples__showcase-lr-16x9.svg.003.part"
+    ],
+    "size": 35195,
+    "sha256": "26486d185aedae3db68a3995b92a313c2102482254e0996bbb04d6a644a3a304"
+  }
+]

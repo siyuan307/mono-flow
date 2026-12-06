@@ -1,0 +1,81 @@
+ype": "process", "label": "继续"},
+                {"id": "side", "type": "process", "label": "调整"},
+                {"id": "end", "type": "terminator", "label": "结束"},
+            ],
+            "edges": [
+                {"id": "e1", "from": "start", "to": "decision"},
+                {"id": "e2", "from": "decision", "to": "main", "label": "是"},
+                {"id": "e3", "from": "decision", "to": "side", "label": "否"},
+                {"id": "e4", "from": "main", "to": "end"},
+            ],
+        }
+        for direction in ["TB", "LR"]:
+            with self.subTest(direction=direction):
+                plan = engine.plan_presentation({**spec, "direction": direction})
+                nodes = {node["id"]: node for node in plan["nodes"]}
+                decision, side = nodes["decision"], nodes["side"]
+                if direction == "TB":
+                    self.assertAlmostEqual(decision["y"] + decision["h"] / 2, side["y"] + side["h"] / 2, places=4)
+                else:
+                    self.assertAlmostEqual(decision["x"] + decision["w"] / 2, side["x"] + side["w"] / 2, places=4)
+
+    def test_each_edge_renders_as_single_continuous_freeform(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "complex.json"
+            output = root / "complex.pptx"
+            source.write_text(json.dumps(COMPLEX_SPEC, ensure_ascii=False), encoding="utf-8")
+            subprocess.run([sys.executable, str(SCRIPT), str(source), str(output)], check=True, capture_output=True, text=True)
+            deck = Presentation(output)
+            shapes = list(deck.slides[0].shapes)
+            for edge in COMPLEX_SPEC["edges"]:
+                matches = [shape for shape in shapes if shape.name == f"edge:{edge['id']}"]
+                self.assertEqual(len(matches), 1)
+                shape = matches[0]
+                self.assertEqual(shape.shape_type, MSO_SHAPE_TYPE.FREEFORM)
+                xml = shape._element.xml
+                self.assertEqual(xml.count("<a:moveTo>"), 1)
+                self.assertGreaterEqual(xml.count("<a:lnTo>"), 1)
+                self.assertNotIn("<a:close", xml)
+                self.assertIn("<a:tailEnd", xml)
+            self.assertFalse(any(":seg" in shape.name for shape in shapes))
+
+    def test_final_segments_are_perpendicular_to_target_boundary(self):
+        engine = load_engine()
+        for direction in ["TB", "LR"]:
+            with self.subTest(direction=direction):
+                plan = engine.plan_presentation({**COMPLEX_SPEC, "direction": direction})
+                nodes = {node["id"]: node for node in plan["nodes"]}
+                for route in plan["routes"]:
+                    start, end = route["points"][-2], route["points"][-1]
+                    target = nodes[route["to"]]
+                    on_top = abs(end[1] - target["y"]) <= engine.EPS
+                    on_bottom = abs(end[1] - (target["y"] + target["h"])) <= engine.EPS
+                    on_left = abs(end[0] - target["x"]) <= engine.EPS
+                    on_right = abs(end[0] - (target["x"] + target["w"])) <= engine.EPS
+                    if on_top or on_bottom:
+                        self.assertAlmostEqual(start[0], end[0], places=4)
+                    elif on_left or on_right:
+                        self.assertAlmostEqual(start[1], end[1], places=4)
+                    else:
+                        self.fail(f"{route['edge_id']} does not end on a target boundary")
+
+    def test_complex_pptx_render_stays_orthogonal_within_emu_rounding(self):
+        for direction in ["TB", "LR"]:
+            with self.subTest(direction=direction), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                source = root / "complex.json"
+                output = root / "complex.pptx"
+                source.write_text(json.dumps({**COMPLEX_SPEC, "direction": direction}, ensure_ascii=False), encoding="utf-8")
+                subprocess.run([sys.executable, str(SCRIPT), str(source), str(output)], check=True, capture_output=True, text=True)
+                deck = Presentation(output)
+                for shape in deck.slides[0].shapes:
+                    if shape.shape_type == MSO_SHAPE_TYPE.LINE:
+                        self.assertTrue(
+                            abs(shape.begin_x - shape.end_x) <= 100 or abs(shape.begin_y - shape.end_y) <= 100,
+                            f"{direction} {shape.name} is visibly diagonal",
+                        )
+
+
+if __name__ == "__main__":
+    unittest.main()

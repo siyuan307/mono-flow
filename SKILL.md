@@ -1,6 +1,6 @@
 ---
 name: mono-flow
-description: 生成规范、稳定、可编辑的黑白线框流程图。用于“画黑白线框图”“生成可编辑 PPT 流程图”“论文方法/技术路线图”“把流程整理为 Mermaid/D2/PlantUML/Graphviz”等请求；不用于彩色信息图、手绘风或 UI 线框原型。
+description: 生成规范、稳定、可编辑的黑白线框流程图。用于“画黑白线框图”“生成可编辑 PPT 流程图”“论文方法/技术路线图”“把流程整理成 Mermaid/D2/PlantUML/Graphviz”等请求；不用于彩色信息图、手绘风或 UI 线框原型。
 ---
 
 # Mono Flow
@@ -29,7 +29,7 @@ Use this skill when the user asks for:
 
 - 黑白线框流程图、规范流程图、论文方法图、技术路线图。
 - 可编辑 PPT 流程图，要求方框、菱形、连接线可在 PowerPoint 中修改。
-- 将流程文本转换为 Mermaid、D2、PlantUML 或 Graphviz DOT。
+- 将流程文本转换为 Mermaid、D2、PlantUML、Graphviz DOT。
 - 对已有流程图做黑白化、规范化、结构校验或布局重构。
 
 Do not use this skill for:

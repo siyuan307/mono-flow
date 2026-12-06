@@ -10,6 +10,7 @@ Skill 本身不绑定 Qoder。任何能够读取 `SKILL.md` 的 Agent 都可以�
 |---|---|---|
 | **Siyuan Zhao** | 1744929915@qq.com | 主要作者，Qoder 发布账户，GitHub：[@siyuan307](https://github.com/siyuan307) |
 | **Haiming Li** | lihaiminglanlan@outlook.com | 共同作者 |
+| **Sheng Ni** | nisheng@gmanboo.org.cn | 共同作者 |
 
 ## 主要能力
 

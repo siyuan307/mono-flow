@@ -178,7 +178,7 @@ def assign_routes(spec, positions, layer_index, layer_bounds):
             if path is None and not (kind == "adjacent" and in_side in {"top", "left"}):
                 channel_index = channel_counter
                 channel_counter += 1
-                points = merge_points(prefix, choose_clear_channel(edge_fork, target_merge, in_side, positions, channel_counter - 1, (edge["from"], edge["to"])), [target_port])
+                points = merge_points(prefix, choose_clear_channel(edge_fork, target_merge, in_side, positions, channel_index, (edge["from"], edge["to"])), [target_port])
             routes.append({"edge": edge, "points": points, "kind": kind})
             for first, second in zip(points, points[1:]):
                 used_segments.add(segment_key(first, second))

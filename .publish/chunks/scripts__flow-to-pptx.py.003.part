@@ -1,0 +1,213 @@
+),
+        "label_collisions": label_collisions,
+        "diagonal_segments": sorted(set(diagonal_segments)),
+        "out_of_bounds": sorted(set(out_of_bounds)),
+    }
+    blocking_keys = [
+        "title_overflow",
+        "text_overflow",
+        "node_overlaps",
+        "route_node_collisions",
+        "non_perpendicular_entries",
+        "label_collisions",
+        "diagonal_segments",
+        "out_of_bounds",
+    ]
+    quality["blocking_keys"] = blocking_keys
+    quality["soft_keys"] = ["route_overlaps", "route_crossings"]
+    quality["ok"] = not any(quality[key] for key in blocking_keys)
+    return quality
+
+
+def plan_presentation(spec):
+    base_font = int(spec.get("style", {}).get("fontSize", 18))
+    font_family = spec.get("style", {}).get("fontFamily", "Microsoft YaHei")
+    node_metrics, positions, layer_index, layer_bounds = layout_natural(spec, base_font)
+    routes = assign_routes(spec, positions, layer_index, layer_bounds)
+    labels = place_labels(spec, routes, positions, base_font, font_family)
+    min_x, min_y, max_x, max_y = bounds_for(positions, routes, labels)
+    content_width = max_x - min_x
+    content_height = max_y - min_y
+    fit_scale = min(1.0, (STANDARD_SLIDE[0] - 2 * SIDE_MARGIN) / content_width, (STANDARD_SLIDE[1] - TITLE_AREA - BOTTOM_MARGIN) / content_height)
+    if base_font * fit_scale >= MIN_FONT_SIZE:
+        scale = fit_scale
+        slide_width, slide_height = STANDARD_SLIDE
+    else:
+        scale = MIN_FONT_SIZE / base_font
+        slide_width = round(content_width * scale + 2 * SIDE_MARGIN + 0.05, 1)
+        slide_height = round(content_height * scale + TITLE_AREA + BOTTOM_MARGIN + 0.05, 1)
+    x_offset = SIDE_MARGIN - min_x * scale
+    y_offset = TITLE_AREA - min_y * scale
+    font_size = base_font * scale
+    nodes = []
+    for node in spec["nodes"]:
+        x, y, width, height = positions[node["id"]]
+        metrics = node_metrics[node["id"]]
+        nodes.append({
+            "id": node["id"],
+            "type": node["type"],
+            "label": node["label"],
+            "lines": metrics["lines"],
+            "x": x * scale + x_offset,
+            "y": y * scale + y_offset,
+            "w": width * scale,
+            "h": height * scale,
+            "text_width": metrics["text_width"] * scale,
+            "text_height": metrics["text_height"] * scale,
+            "pad_x": TEXT_PAD_X * scale,
+            "pad_y": TEXT_PAD_Y * scale,
+            "font_size": font_size,
+        })
+    scaled_routes = []
+    for route in routes:
+        scaled_routes.append({
+            "edge_id": route["edge"]["id"],
+            "from": route["edge"]["from"],
+            "to": route["edge"]["to"],
+            "kind": route["kind"],
+            "dashed": route["edge"].get("style") == "dashed",
+            "points": [(x * scale + x_offset, y * scale + y_offset) for x, y in route["points"]],
+        })
+    scaled_labels = []
+    for label in labels:
+        x, y, width, height = label["rect"]
+        scaled_labels.append({
+            "edge_id": label["edge_id"],
+            "text": label["text"],
+            "rect": (x * scale + x_offset, y * scale + y_offset, width * scale, height * scale),
+            "font_size": max(9, font_size - 4),
+        })
+    title = spec.get("title", "流程图")
+    title_available_width = slide_width - 2 * SIDE_MARGIN
+    title_font_size = 24.0
+    title_text_width = text_width(title, load_font(font_family, title_font_size))
+    if title_text_width > title_available_width:
+        title_font_size = max(12.0, title_font_size * (title_available_width * 0.96) / title_text_width)
+        title_text_width = text_width(title, load_font(font_family, title_font_size))
+    plan = {
+        "title": title,
+        "title_font_size": title_font_size,
+        "title_text_width": title_text_width,
+        "title_available_width": title_available_width,
+        "slide_width": slide_width,
+        "slide_height": slide_height,
+        "font_size": font_size,
+        "nodes": nodes,
+        "routes": scaled_routes,
+        "labels": scaled_labels,
+    }
+    plan["quality"] = quality_check(plan)
+    return plan
+
+
+def set_arrowhead(connector, enabled=True):
+    line = connector.line
+    line.color.rgb = BLACK
+    line.width = Pt(1.4)
+    ln = line._get_or_add_ln()
+    for child in list(ln):
+        if child.tag.endswith("tailEnd"):
+            ln.remove(child)
+    if not enabled:
+        return
+    tail = OxmlElement("a:tailEnd")
+    tail.set("type", "triangle")
+    tail.set("w", "sm")
+    tail.set("len", "sm")
+    ln.append(tail)
+
+
+def style_text_frame(text_frame, font_size, bold=False):
+    text_frame.word_wrap = True
+    text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
+    text_frame.margin_left = Inches(0.03)
+    text_frame.margin_right = Inches(0.03)
+    text_frame.margin_top = Inches(0.02)
+    text_frame.margin_bottom = Inches(0.02)
+    for paragraph in text_frame.paragraphs:
+        paragraph.alignment = PP_ALIGN.CENTER
+        for run in paragraph.runs:
+            run.font.name = "Microsoft YaHei"
+            run.font.size = Pt(font_size)
+            run.font.bold = bold
+            run.font.color.rgb = BLACK
+
+
+def render_plan(plan, output):
+    presentation = Presentation()
+    presentation.slide_width = Inches(plan["slide_width"])
+    presentation.slide_height = Inches(plan["slide_height"])
+    slide = presentation.slides.add_slide(presentation.slide_layouts[6])
+    for node in plan["nodes"]:
+        shape = slide.shapes.add_shape(SHAPES[node["type"]], Inches(node["x"]), Inches(node["y"]), Inches(node["w"]), Inches(node["h"]))
+        shape.fill.solid()
+        shape.fill.fore_color.rgb = WHITE
+        shape.line.color.rgb = BLACK
+        shape.line.width = Pt(1.4)
+        shape.text = "\n".join(node["lines"])
+        style_text_frame(shape.text_frame, node["font_size"])
+    for route in plan["routes"]:
+        points = simplify_points(route["points"])
+        builder = slide.shapes.build_freeform(
+            int(round(points[0][0] * 914400)),
+            int(round(points[0][1] * 914400)),
+            scale=1.0,
+        )
+        builder.add_line_segments(
+            [(int(round(x * 914400)), int(round(y * 914400))) for x, y in points[1:]],
+            close=False,
+        )
+        connector = builder.convert_to_shape()
+        connector.name = f"edge:{route['edge_id']}"
+        connector.fill.background()
+        set_arrowhead(connector, True)
+        if route["dashed"]:
+            connector.line.dash_style = MSO_LINE_DASH_STYLE.DASH
+    for label in plan["labels"]:
+        x, y, width, height = label["rect"]
+        box = slide.shapes.add_textbox(Inches(x), Inches(y), Inches(width), Inches(height))
+        box.text = label["text"]
+        style_text_frame(box.text_frame, label["font_size"])
+    title = slide.shapes.add_textbox(Inches(SIDE_MARGIN), Inches(0.35), Inches(plan["slide_width"] - 2 * SIDE_MARGIN), Inches(0.62))
+    title.text = plan["title"]
+    title.text_frame.paragraphs[0].alignment = PP_ALIGN.LEFT
+    for run in title.text_frame.paragraphs[0].runs:
+        run.font.name = "Microsoft YaHei"
+        run.font.size = Pt(plan["title_font_size"])
+        run.font.bold = True
+        run.font.color.rgb = BLACK
+    presentation.save(output)
+
+
+def build_presentation(spec, output):
+    plan = plan_presentation(spec)
+    if not plan["quality"]["ok"]:
+        raise ValueError(f"layout quality gate failed: {json.dumps(plan['quality'], ensure_ascii=False)}")
+    render_plan(plan, output)
+    return plan
+
+
+def main():
+    if len(sys.argv) != 3:
+        print("Usage: flow-to-pptx.py <flow.json> <output.pptx>", file=sys.stderr)
+        return 2
+    try:
+        spec = load_spec(sys.argv[1])
+        plan = build_presentation(spec, sys.argv[2])
+    except Exception as error:
+        print(f"mono-flow: {error}", file=sys.stderr)
+        return 1
+    print(json.dumps({
+        "ok": True,
+        "output": sys.argv[2],
+        "nodes": len(spec["nodes"]),
+        "edges": len(spec["edges"]),
+        "slide_size": [plan["slide_width"], plan["slide_height"]],
+        "font_size": round(plan["font_size"], 2),
+        "quality": plan["quality"],
+    }, ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

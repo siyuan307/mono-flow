@@ -15,11 +15,11 @@ The bundled PNGs are actual outputs from the complex image-fusion flow used to v
 
 ### Vertical (TB)
 
-![Vertical complex flow](assets/examples/complex-flow-tb.svg)
+![Vertical complex flow](assets/examples/complex-flow-tb.png)
 
 ### Horizontal (LR)
 
-![Horizontal complex flow](assets/examples/complex-flow-lr.svg)
+![Horizontal complex flow](assets/examples/complex-flow-lr.png)
 
 These examples demonstrate shared trunks, distinct decision vertices, source-near branch labels, orthogonal routing, and perpendicular target entries.
 
@@ -118,8 +118,8 @@ Before reporting completion, verify:
 ## Resources
 
 - `assets/flow.spec.json`: canonical input template and IRSTD-themed example.
-- `assets/examples/complex-flow-tb.svg`: real vertical complex-flow output.
-- `assets/examples/complex-flow-lr.svg`: real horizontal complex-flow output.
+- `assets/examples/complex-flow-tb.png`: real vertical complex-flow output.
+- `assets/examples/complex-flow-lr.png`: real horizontal complex-flow output.
 - `references/design-system.md`: black-and-white visual grammar and PPT rules.
 - `references/flow-spec.md`: JSON schema, fields, and validation behavior.
 - `references/renderer-selection.md`: distilled strengths of Mermaid, D2, draw.io, PlantUML, Graphviz, and Excalidraw.

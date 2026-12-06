@@ -39,8 +39,8 @@
   - 已生成 TB 与 LR 真实输出，见下方证据。
 - **测试结论**：通过
 - **结果证据**：
-  - ![TB 输出](assets/examples/showcase-tb-16x9.svg)
-  - ![LR 输出](assets/examples/showcase-lr-16x9.svg)
+  - ![TB 输出](assets/examples/showcase-tb-16x9.png)
+  - ![LR 输出](assets/examples/showcase-lr-16x9.png)
 
 ### 用例 2：判断分支与标签位置
 

@@ -26,11 +26,11 @@ Skill 本身不绑定 Qoder。任何能够读取 `SKILL.md` 的 Agent 都可以�
 
 ### 垂直布局（TB）
 
-![Vertical complex flow](assets/examples/complex-flow-tb.svg)
+![Vertical complex flow](assets/examples/complex-flow-tb.png)
 
 ### 水平布局（LR）
 
-![Horizontal complex flow](assets/examples/complex-flow-lr.svg)
+![Horizontal complex flow](assets/examples/complex-flow-lr.png)
 
 ## 运行依赖
 

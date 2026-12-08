@@ -1,5 +1,7 @@
 # Mono Flow
 
+[English documentation](README.en.md)
+
 Mono Flow 是一个遵循 [Agent Skills 开放标准](https://agentskills.io/specification) 的黑白线框流程图 Skill。它把自然语言流程整理为统一的 `flow.spec.json`，再生成可编辑的 PPTX 或 Mermaid、D2、PlantUML、Graphviz DOT 源码。
 
 Skill 本身不绑定 Qoder。任何能够读取 `SKILL.md` 的 Agent 都可以使用；Qoder、Claude Code、Codex 等客户端只需把它放到各自的 Skill 目录。
@@ -122,6 +124,7 @@ Skill 会先编写或读取 `flow.spec.json`，校验通过后再生成目标格
 mono-flow/
 ├── SKILL.md
 ├── README.md
+├── README.en.md
 ├── AUTHORS.md
 ├── LICENSE
 ├── requirements.txt

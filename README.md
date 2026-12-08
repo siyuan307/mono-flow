@@ -4,6 +4,8 @@ Mono Flow 是一个遵循 [Agent Skills 开放标准](https://agentskills.io/spe
 
 Skill 本身不绑定 Qoder。任何能够读取 `SKILL.md` 的 Agent 都可以使用；Qoder、Claude Code、Codex 等客户端只需把它放到各自的 Skill 目录。
 
+**当前版本：v1.1.0**
+
 ## 作者
 
 | 作者 | 邮箱 | 说明 |
@@ -20,8 +22,22 @@ Skill 本身不绑定 Qoder。任何能够读取 `SKILL.md` 的 Agent 都可以�
 - 普通同源分支共享主干；判断分支从不同顶点出发。
 - 正交连线、垂直进入目标边界、分支标签靠近来源。
 - 文本感知尺寸、菱形安全区、障碍避让和自动质量门禁。
+- 支持右侧共享退回主干：二元决策保持直下，附加正向分支全部靠左并共享汇聚主干，驳回分支汇入右侧总线。
+- TB 侧向进入优先使用单弯 L 形路由：先垂直向下，再水平进入目标边界，避免多余折弯。
+- 支持同一决策的条件分支共享出口与主干，并在分叉拐角标注分支条件。
+- 支持右侧返回节点、左侧节点、中心对齐与水平偏移等显式布局约束。
 - 使用 `python-pptx` 生成原生可编辑形状与连续自由折线，而不是粘贴整页截图。
+- 支持不依赖 PowerPoint 的独立导出：`flow-to-image.py` 直接生成 SVG，并用无头浏览器导出 PNG/PDF。
 - 支持输出 Mermaid、D2、PlantUML 和 Graphviz DOT 源码。
+
+## v1.1.0 更新
+
+- **退回分支汇入右侧主干**：多个审批节点退回同一个处理节点时，统一汇入右侧一条垂直总线，图中只保留一个退回节点。
+- **多路条件分支共用主干**：同一判断引出的多个条件分支从同一出口出发、共用一段主干后再分开，条件文字标在分叉拐角。
+- **主干居中等距**：流程主体节点中心对齐、纵向间距均匀；中间过挤时自动拉长主干。
+- **可指定分支端口**：可明确指定分支从菱形的哪个顶点引出、进入目标节点的哪条边，避免分支箭头重叠。
+- **独立导出**：新增 `scripts/flow-to-image.py`，直接生成 SVG、PNG、PDF，不依赖 PowerPoint。
+- **修复**：箭头从节点下沿出发时会先向上回折一小段的问题。
 
 ## 真实输出
 
@@ -32,6 +48,10 @@ Skill 本身不绑定 Qoder。任何能够读取 `SKILL.md` 的 Agent 都可以�
 ### 水平布局（LR）
 
 ![Horizontal complex flow](assets/examples/complex-flow-lr.png)
+
+### 企业采购申请审批流程
+
+![Enterprise procurement approval flow](assets/examples/enterprise-procurement-main-flow.svg)
 
 ## 运行依赖
 

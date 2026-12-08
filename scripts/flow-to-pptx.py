@@ -71,6 +71,8 @@ def load_spec(path):
             raise ValueError(f"unsupported node type: {node.get('type')}")
         ids.add(node["id"])
     edge_ids = set()
+    edge_map = {}
+    node_map = {node["id"]: node for node in nodes}
     for edge in edges:
         if not edge.get("id"):
             raise ValueError("each edge needs a non-empty id")
@@ -79,6 +81,106 @@ def load_spec(path):
         edge_ids.add(edge["id"])
         if edge.get("from") not in ids or edge.get("to") not in ids:
             raise ValueError(f"dangling edge: {edge.get('from')} -> {edge.get('to')}")
+        edge_map[edge["id"]] = edge
+    layout = spec.get("layout", {})
+    if not isinstance(layout, dict):
+        raise ValueError("layout must be an object")
+    bus = layout.get("rightReturnBus")
+    if bus is not None:
+        if spec["direction"] != "TB":
+            raise ValueError("layout.rightReturnBus requires TB direction")
+        if not isinstance(bus, dict):
+            raise ValueError("layout.rightReturnBus must be an object")
+        target = bus.get("target")
+        if target not in ids:
+            raise ValueError("layout.rightReturnBus.target must reference an existing node")
+        bus_edge_ids = bus.get("edgeIds")
+        if not isinstance(bus_edge_ids, list) or not bus_edge_ids:
+            raise ValueError("layout.rightReturnBus.edgeIds must be a non-empty array")
+        if len(set(bus_edge_ids)) != len(bus_edge_ids):
+            raise ValueError("layout.rightReturnBus.edgeIds must be unique")
+        for edge_id in bus_edge_ids:
+            if edge_id not in edge_map:
+                raise ValueError(f"layout.rightReturnBus references unknown edge: {edge_id}")
+            edge = edge_map[edge_id]
+            if edge["to"] != target:
+                raise ValueError(f"layout.rightReturnBus edge must target the bus node: {edge_id}")
+            if node_map[edge["from"]].get("type") != "decision":
+                raise ValueError(f"layout.rightReturnBus edge source must be a decision: {edge_id}")
+    shared_branches = layout.get("sharedBranches", [])
+    if not isinstance(shared_branches, list):
+        raise ValueError("layout.sharedBranches must be an array")
+    for group in shared_branches:
+        if not isinstance(group, dict):
+            raise ValueError("each layout.sharedBranches item must be an object")
+        source = group.get("source")
+        if source not in ids or node_map[source].get("type") != "decision":
+            raise ValueError("layout.sharedBranches.source must reference a decision node")
+        if spec["direction"] != "TB":
+            raise ValueError("layout.sharedBranches requires TB direction")
+        if group.get("side", "left") not in {"left", "right"}:
+            raise ValueError("layout.sharedBranches.side must be left or right")
+        group_edge_ids = group.get("edgeIds")
+        if not isinstance(group_edge_ids, list) or len(group_edge_ids) < 2:
+            raise ValueError("layout.sharedBranches.edgeIds must contain at least two edges")
+        if len(set(group_edge_ids)) != len(group_edge_ids):
+            raise ValueError("layout.sharedBranches.edgeIds must be unique")
+        for edge_id in group_edge_ids:
+            if edge_id not in edge_map:
+                raise ValueError(f"layout.sharedBranches references unknown edge: {edge_id}")
+            if edge_map[edge_id]["from"] != source:
+                raise ValueError(f"layout.sharedBranches edge must start at the source: {edge_id}")
+    right_side_nodes = layout.get("rightSideNodes", [])
+    if not isinstance(right_side_nodes, list) or any(node_id not in ids for node_id in right_side_nodes):
+        raise ValueError("layout.rightSideNodes must reference existing nodes")
+    if len(set(right_side_nodes)) != len(right_side_nodes):
+        raise ValueError("layout.rightSideNodes must be unique")
+    for key in ["alignCenterX", "alignCenterY"]:
+        groups = layout.get(key, [])
+        if not isinstance(groups, list):
+            raise ValueError(f"layout.{key} must be an array")
+        for group in groups:
+            if not isinstance(group, list) or len(group) < 2 or any(node_id not in ids for node_id in group):
+                raise ValueError(f"layout.{key} groups must contain at least two existing nodes")
+            if len(set(group)) != len(group):
+                raise ValueError(f"layout.{key} groups must be unique")
+    left_of = layout.get("leftOf", [])
+    if not isinstance(left_of, list):
+        raise ValueError("layout.leftOf must be an array")
+    for pair in left_of:
+        if not isinstance(pair, list) or len(pair) != 2 or any(node_id not in ids for node_id in pair):
+            raise ValueError("layout.leftOf entries must reference two existing nodes")
+    offset_x = layout.get("offsetX", {})
+    if not isinstance(offset_x, dict) or any(node_id not in ids or not isinstance(value, (int, float)) for node_id, value in offset_x.items()):
+        raise ValueError("layout.offsetX must map existing nodes to numeric offsets")
+    offset_y = layout.get("offsetY", {})
+    if not isinstance(offset_y, dict) or any(node_id not in ids or not isinstance(value, (int, float)) for node_id, value in offset_y.items()):
+        raise ValueError("layout.offsetY must map existing nodes to numeric offsets")
+    decision_ports = layout.get("decisionPorts", {})
+    if not isinstance(decision_ports, dict):
+        raise ValueError("layout.decisionPorts must be an object")
+    for edge_id, side in decision_ports.items():
+        if edge_id not in edge_map or node_map[edge_map[edge_id]["from"]].get("type") != "decision":
+            raise ValueError("layout.decisionPorts must reference decision-originated edges")
+        if side not in {"top", "right", "bottom", "left"}:
+            raise ValueError("layout.decisionPorts sides must be top, right, bottom, or left")
+    target_ports = layout.get("targetPorts", {})
+    if not isinstance(target_ports, dict):
+        raise ValueError("layout.targetPorts must be an object")
+    for edge_id, side in target_ports.items():
+        if edge_id not in edge_map:
+            raise ValueError("layout.targetPorts must reference existing edges")
+        if side not in {"top", "right", "bottom", "left"}:
+            raise ValueError("layout.targetPorts sides must be top, right, bottom, or left")
+    spine = layout.get("spine", {})
+    if spine:
+        if not isinstance(spine, dict):
+            raise ValueError("layout.spine must be an object")
+        spine_ids = spine.get("ids", [])
+        if not isinstance(spine_ids, list) or len(spine_ids) < 2:
+            raise ValueError("layout.spine.ids must contain at least two node IDs")
+        if len(set(spine_ids)) != len(spine_ids) or any(node_id not in ids for node_id in spine_ids):
+            raise ValueError("layout.spine.ids must be unique existing node IDs")
     return spec
 
 
@@ -199,6 +301,7 @@ def measure_node(node, font_size, font_family):
 def align_main_children(spec, positions, layer_index, direction):
     requests = defaultdict(list)
     positive_labels = {"是", "yes", "y", "true", "通过"}
+    bus_edge_ids = set(spec.get("layout", {}).get("rightReturnBus", {}).get("edgeIds", []))
     for node in spec["nodes"]:
         if node.get("type") != "decision":
             continue
@@ -207,7 +310,7 @@ def align_main_children(spec, positions, layer_index, direction):
             continue
         main_edge = next((edge for edge in outgoing_edges if str(edge.get("label", "")).strip().lower() in positive_labels), None)
         if main_edge is None:
-            main_edge = next((edge for edge in outgoing_edges if layer_index[edge["to"]] > layer_index[node["id"]]), None)
+            main_edge = next((edge for edge in outgoing_edges if edge["id"] not in bus_edge_ids and layer_index[edge["to"]] > layer_index[node["id"]]), None)
         if main_edge is None:
             continue
         target_id = main_edge["to"]
@@ -232,6 +335,82 @@ def align_main_children(spec, positions, layer_index, direction):
                 positions[node_id] = (x + delta, y, width, height)
             else:
                 positions[node_id] = (x, y + delta, width, height)
+        if direction == "TB" and len(pairs) == 1 and spec.get("layout", {}).get("rightReturnBus"):
+            main_id = pairs[0][1]
+            layer_ids = [node_id for node_id, node_depth in layer_index.items() if node_depth == depth]
+            other_ids = sorted((node_id for node_id in layer_ids if node_id != main_id), key=lambda node_id: positions[node_id][0])
+            if other_ids:
+                main_x, main_y, main_width, main_height = positions[main_id]
+                gap = 0.55
+                cursor = main_x - gap
+                for node_id in reversed(other_ids):
+                    _x, y, width, height = positions[node_id]
+                    positions[node_id] = (cursor - width, y, width, height)
+                    cursor -= width + gap
+
+
+def apply_right_return_bus_layout(spec, positions):
+    bus = spec.get("layout", {}).get("rightReturnBus")
+    if not bus:
+        return
+    target_id = bus["target"]
+    max_right = max(x + width for node_id, (x, _y, width, _height) in positions.items() if node_id != target_id)
+    min_top = min(y for _x, y, _width, _height in positions.values())
+    max_bottom = max(y + height for _x, y, _width, height in positions.values())
+    _x, _y, width, height = positions[target_id]
+    positions[target_id] = (max_right + 1.3, (min_top + max_bottom - height) / 2, width, height)
+
+
+def apply_layout_hints(spec, positions):
+    layout = spec.get("layout", {})
+    for group in layout.get("alignCenterX", []):
+        reference_id = group[0]
+        center = positions[reference_id][0] + positions[reference_id][2] / 2
+        for node_id in group:
+            _x, y, width, height = positions[node_id]
+            positions[node_id] = (center - width / 2, y, width, height)
+    for group in layout.get("alignCenterY", []):
+        reference_id = group[0]
+        center = positions[reference_id][1] + positions[reference_id][3] / 2
+        for node_id in group:
+            x, _y, width, height = positions[node_id]
+            positions[node_id] = (x, center - height / 2, width, height)
+    for node_id, offset in layout.get("offsetX", {}).items():
+        x, y, width, height = positions[node_id]
+        positions[node_id] = (x + offset, y, width, height)
+    for node_id, offset in layout.get("offsetY", {}).items():
+        x, y, width, height = positions[node_id]
+        positions[node_id] = (x, y + offset, width, height)
+    for node_id, reference_id in layout.get("leftOf", []):
+        reference_x, _reference_y, _reference_width, _reference_height = positions[reference_id]
+        _x, y, width, height = positions[node_id]
+        positions[node_id] = (reference_x - width - 0.55, y, width, height)
+    for node_id in layout.get("rightSideNodes", []):
+        max_right = max(x + width for x, _y, width, _height in positions.values())
+        _x, y, width, height = positions[node_id]
+        positions[node_id] = (max_right + 0.65, y, width, height)
+
+
+def apply_spine_layout(spec, positions):
+    spine = spec.get("layout", {}).get("spine")
+    if not spine:
+        return
+    ids = spine.get("ids", [])
+    if len(ids) < 2:
+        return
+    spine_x = sum(positions[node_id][0] + positions[node_id][2] / 2 for node_id in ids) / len(ids)
+    top = min(positions[node_id][1] for node_id in ids)
+    bottom = max(positions[node_id][1] + positions[node_id][3] for node_id in ids)
+    sum_height = sum(positions[node_id][3] for node_id in ids)
+    gap = (bottom - top - sum_height) / (len(ids) - 1)
+    min_gap = spine.get("minGap", 0.8)
+    if gap < min_gap:
+        gap = min_gap
+    y = top
+    for node_id in ids:
+        _x, _y, width, height = positions[node_id]
+        positions[node_id] = (spine_x - width / 2, y, width, height)
+        y += height + gap
 
 
 def layout_natural(spec, font_size):
@@ -284,6 +463,9 @@ def layout_natural(spec, font_size):
             layer_bounds[depth] = (layer_left, layer_left + layer_width)
             x += layer_width + gap
     align_main_children(spec, positions, layer_index, direction)
+    apply_spine_layout(spec, positions)
+    apply_right_return_bus_layout(spec, positions)
+    apply_layout_hints(spec, positions)
     return node_metrics, positions, layer_index, layer_bounds
 
 
@@ -490,6 +672,45 @@ def decision_source_port(rect, side):
     return (x + width / 2, y + height)
 
 
+def simple_horizontal_route(source_rect, target_rect, target_side, positions, source_id, target_id):
+    if target_side not in {"left", "right"}:
+        return None
+    source_center_y = source_rect[1] + source_rect[3] / 2
+    target_center_y = target_rect[1] + target_rect[3] / 2
+    if abs(source_center_y - target_center_y) > 0.05:
+        return None
+    source_center_x = source_rect[0] + source_rect[2] / 2
+    target_center_x = target_rect[0] + target_rect[2] / 2
+    if target_side == "left" and source_center_x < target_center_x:
+        start = (source_rect[0] + source_rect[2], source_center_y)
+        end = (target_rect[0], target_center_y)
+    elif target_side == "right" and source_center_x > target_center_x:
+        start = (source_rect[0], source_center_y)
+        end = (target_rect[0] + target_rect[2], target_center_y)
+    else:
+        return None
+    for node_id, rect in positions.items():
+        if node_id in {source_id, target_id}:
+            continue
+        if segment_intersects_rect(start, end, rect):
+            return None
+    return [start, end]
+
+
+def simple_side_entry_route(start, target_port, positions, source_id, target_id, side):
+    if side not in {"left", "right"} or start[1] >= target_port[1] - EPS:
+        return None
+    bend = (start[0], target_port[1])
+    points = [start, bend, target_port]
+    for first, second in zip(points, points[1:]):
+        for node_id, rect in positions.items():
+            if node_id in {source_id, target_id}:
+                continue
+            if segment_intersects_rect(first, second, rect):
+                return None
+    return simplify_points(points)
+
+
 def choose_clear_channel(start, target_merge, in_side, positions, channel_index, ignore_ids=()):
     obstacle_rects = [rect for node_id, rect in positions.items() if node_id not in ignore_ids]
     for offset in range(12):
@@ -521,6 +742,22 @@ def assign_routes(spec, positions, layer_index, layer_bounds):
         layer_nodes[depth].append(node_id)
     for depth, node_ids in layer_nodes.items():
         node_ids.sort(key=lambda node_id: (positions[node_id][0], positions[node_id][1]) if direction == "TB" else (positions[node_id][1], positions[node_id][0]))
+    if direction == "TB":
+        layer_bounds = {
+            depth: (
+                min(positions[node_id][1] for node_id in node_ids),
+                max(positions[node_id][1] + positions[node_id][3] for node_id in node_ids),
+            )
+            for depth, node_ids in layer_nodes.items()
+        }
+    else:
+        layer_bounds = {
+            depth: (
+                min(positions[node_id][0] for node_id in node_ids),
+                max(positions[node_id][0] + positions[node_id][2] for node_id in node_ids),
+            )
+            for depth, node_ids in layer_nodes.items()
+        }
 
     kinds = {}
     target_sides = {}
@@ -531,14 +768,49 @@ def assign_routes(spec, positions, layer_index, layer_bounds):
         incoming[edge["to"]].append(edge)
         outgoing[edge["from"]].append(edge)
     node_types = {node["id"]: node.get("type") for node in spec["nodes"]}
+    edge_by_id = {edge["id"]: edge for edge in routing_edges}
     for edge in routing_edges:
         target_sides[edge["id"]] = choose_target_side(edge, positions, layer_index, incoming, direction, node_types)
+
+    bus = spec.get("layout", {}).get("rightReturnBus")
+    bus_edge_ids = set(bus["edgeIds"]) if bus else set()
+    recess_edge_ids = set()
+    if bus:
+        for edge_id in bus_edge_ids:
+            target_sides[edge_id] = "left"
+        for source_id in {edge_by_id[edge_id]["from"] for edge_id in bus_edge_ids}:
+            forward_edges = [
+                edge for edge in outgoing[source_id]
+                if edge["id"] not in bus_edge_ids and layer_index[edge["to"]] > layer_index[source_id]
+            ]
+            if len(forward_edges) < 2:
+                continue
+            positive_labels = {"是", "yes", "y", "true", "通过"}
+            main_edge = next(
+                (edge for edge in forward_edges if str(edge.get("label", "")).strip().lower() in positive_labels),
+                forward_edges[0],
+            )
+            for edge in forward_edges:
+                if edge["id"] == main_edge["id"]:
+                    continue
+                recess_edge_ids.add(edge["id"])
+                source_rect = positions[source_id]
+                target_rect = positions[edge["to"]]
+                delta_x = (target_rect[0] + target_rect[2] / 2) - (source_rect[0] + source_rect[2] / 2)
+                target_sides[edge["id"]] = "left" if abs(delta_x) <= 0.35 else "top"
+
+    shared_branch_edge_group = {}
+    for group in spec.get("layout", {}).get("sharedBranches", []):
+        for edge_id in group["edgeIds"]:
+            shared_branch_edge_group[edge_id] = group
+            target_sides[edge_id] = "top"
+    shared_branch_edge_ids = set(shared_branch_edge_group)
 
     for edge in routing_edges:
         source = positions[edge["from"]]
         target = positions[edge["to"]]
         source_type = node_types.get(edge["from"])
-        if kinds[edge["id"]] == "adjacent" and (source_type == "decision" or len(outgoing[edge["from"]]) > 1):
+        if kinds[edge["id"]] == "adjacent" and (source_type == "decision" or len(outgoing[edge["from"]]) > 1) and edge["id"] not in bus_edge_ids and edge["id"] not in recess_edge_ids and edge["id"] not in shared_branch_edge_ids:
             target_sides[edge["id"]] = "top" if direction == "TB" else "left"
         elif direction == "LR" and source_type == "decision" and kinds[edge["id"]] == "skip" and str(edge.get("label", "")).strip().lower() in {"是", "yes", "y", "true", "通过"}:
             target_sides[edge["id"]] = "bottom" if node_types.get(edge["to"]) in {"process", "subprocess"} else "top"
@@ -547,6 +819,9 @@ def assign_routes(spec, positions, layer_index, layer_bounds):
                 target_sides[edge["id"]] = "left" if target[0] > source[0] else "right"
             else:
                 target_sides[edge["id"]] = "top" if target[1] > source[1] else "bottom"
+
+    for edge_id, side in spec.get("layout", {}).get("targetPorts", {}).items():
+        target_sides[edge_id] = side
 
     target_groups = defaultdict(list)
     for edge in routing_edges:
@@ -598,6 +873,7 @@ def assign_routes(spec, positions, layer_index, layer_bounds):
             negative_labels = {"否", "不通过", "no", "n", "false"}
             used_sides = set()
             source_center = (sx + sw / 2, sy + sh / 2)
+            forced_ports = spec.get("layout", {}).get("decisionPorts", {})
             scored = []
             for edge in source_edges:
                 target_rect = positions[edge["to"]]
@@ -638,6 +914,10 @@ def assign_routes(spec, positions, layer_index, layer_bounds):
                             preferred = "right" if delta_x > 0 else "left"
                         candidates = (preferred, "right", "bottom", "top", "left")
                         priority = 0 if preferred == "right" else 1
+                if edge["id"] in forced_ports:
+                    forced = forced_ports[edge["id"]]
+                    candidates = (forced, *(candidate for candidate in candidates if candidate != forced))
+                    priority = -1
                 scored.append((priority, edge, candidates))
             for _priority, edge, candidates in sorted(scored, key=lambda item: item[0]):
                 side = next(candidate for candidate in candidates if candidate not in used_sides)
@@ -649,29 +929,64 @@ def assign_routes(spec, positions, layer_index, layer_bounds):
             in_side = target_sides[edge["id"]]
             target_port, target_merge = target_ports[edge["id"]]
             path = None
-            if edge["id"] in decision_sides:
-                edge_start = decision_source_port(positions[source_id], decision_sides[edge["id"]])
-                edge_fork = edge_start
-                prefix = [edge_start]
-            else:
-                edge_start = source_port
-                edge_fork = fork
-                prefix = trunk
-            if kind == "adjacent" and in_side in {"top", "left"}:
-                if direction == "TB":
-                    branch = [target_merge] if abs(target_merge[0] - edge_fork[0]) < EPS else [(target_merge[0], edge_fork[1]), target_merge]
-                else:
-                    branch = [target_merge] if abs(target_merge[1] - edge_fork[1]) < EPS else [(edge_fork[0], target_merge[1]), target_merge]
-                points = merge_points(prefix, branch, [target_port])
-            else:
-                path = astar_orthogonal_route(edge_fork, target_merge, positions, used_segments, used_geometry)
+            points = None
+            label_point = None
+            if edge["id"] in shared_branch_edge_group:
+                group = shared_branch_edge_group[edge["id"]]
+                edge_start = decision_source_port(positions[source_id], group.get("side", "left"))
+                fork_x = target_port[0]
+                points = simplify_points([edge_start, (fork_x, edge_start[1]), (fork_x, target_port[1]), target_port])
+                label_point = (fork_x, edge_start[1])
+            elif edge["id"] in bus_edge_ids:
+                edge_start = decision_source_port(positions[source_id], "right")
+                bus_x = positions[bus["target"]][0] - 0.35
+                route_start = (edge_start[0] + 0.16, edge_start[1])
+                bus_merge = (bus_x, edge_start[1])
+                path = astar_orthogonal_route(route_start, bus_merge, positions, set(), used_geometry)
                 if path:
-                    points = merge_points(prefix, simplify_points(path), [target_port])
-            if path is None and not (kind == "adjacent" and in_side in {"top", "left"}):
-                channel_index = channel_counter
+                    points = simplify_points([edge_start, *path, (bus_x, target_port[1]), target_port])
+                else:
+                    points = simplify_points([edge_start, bus_merge, (bus_x, target_port[1]), target_port])
+            elif edge["id"] in recess_edge_ids:
+                edge_start = decision_source_port(positions[source_id], "left")
+                channel_x = min(x for x, _y, _width, _height in positions.values()) - (0.35 + 0.22 * channel_counter)
                 channel_counter += 1
-                points = merge_points(prefix, choose_clear_channel(edge_fork, target_merge, in_side, positions, channel_index, (edge["from"], edge["to"])), [target_port])
-            routes.append({"edge": edge, "points": points, "kind": kind})
+                if in_side == "left":
+                    points = simplify_points([edge_start, (channel_x, edge_start[1]), (channel_x, target_port[1]), target_port])
+                else:
+                    approach_y = target_port[1] - 0.25
+                    points = simplify_points([edge_start, (channel_x, edge_start[1]), (channel_x, approach_y), (target_port[0], approach_y), target_port])
+            else:
+                if direction == "TB" and in_side in {"left", "right"}:
+                    expected_source_side = "left" if in_side == "right" else "right"
+                    if edge["id"] not in decision_sides or decision_sides[edge["id"]] == expected_source_side:
+                        points = simple_horizontal_route(positions[source_id], positions[edge["to"]], in_side, positions, source_id, edge["to"])
+                    if points is None:
+                        points = simple_side_entry_route(source_port, target_port, positions, source_id, edge["to"], in_side)
+                if points is None:
+                    if edge["id"] in decision_sides:
+                        edge_start = decision_source_port(positions[source_id], decision_sides[edge["id"]])
+                        edge_fork = edge_start
+                        prefix = [edge_start]
+                    else:
+                        edge_start = source_port
+                        edge_fork = fork
+                        prefix = trunk
+                    if kind == "adjacent" and in_side in {"top", "left"}:
+                        if direction == "TB":
+                            branch = [target_merge] if abs(target_merge[0] - edge_fork[0]) < EPS else [(target_merge[0], edge_fork[1]), target_merge]
+                        else:
+                            branch = [target_merge] if abs(target_merge[1] - edge_fork[1]) < EPS else [(edge_fork[0], target_merge[1]), target_merge]
+                        points = merge_points(prefix, branch, [target_port])
+                    else:
+                        path = astar_orthogonal_route(edge_fork, target_merge, positions, used_segments, used_geometry)
+                        if path:
+                            points = merge_points(prefix, simplify_points(path), [target_port])
+                    if path is None and not (kind == "adjacent" and in_side in {"top", "left"}):
+                        channel_index = channel_counter
+                        channel_counter += 1
+                        points = merge_points(prefix, choose_clear_channel(edge_fork, target_merge, in_side, positions, channel_index, (edge["from"], edge["to"])), [target_port])
+            routes.append({"edge": edge, "points": points, "kind": kind, "label_point": label_point})
             for first, second in zip(points, points[1:]):
                 used_segments.add(segment_key(first, second))
                 used_geometry.append((first, second))
@@ -723,6 +1038,15 @@ def segments_overlap(first_start, first_end, second_start, second_end):
 
 
 def label_candidates(route, font, direction):
+    if route.get("label_point") is not None:
+        anchor_x, anchor_y = route["label_point"]
+        return [
+            (anchor_x + dx, anchor_y + dy)
+            for dx, dy in [
+                (0.0, -0.28), (0.0, 0.28), (-0.42, 0.0), (0.42, 0.0),
+                (-0.62, -0.28), (0.62, -0.28), (-0.62, 0.28), (0.62, 0.28),
+            ]
+        ]
     candidates = []
     points = route["points"]
     for start, end in zip(points, points[1:]):
@@ -731,9 +1055,9 @@ def label_candidates(route, font, direction):
             y = start[1] + (end[1] - start[1]) * fraction
             horizontal = abs(start[1] - end[1]) < EPS
             if horizontal:
-                candidates.extend([(x, y - 0.28), (x, y + 0.28), (x, y - 0.48), (x, y + 0.48), (x, y - 0.68), (x, y + 0.68)])
+                candidates.extend([(x, y - 0.28), (x, y + 0.28), (x, y - 0.48), (x, y + 0.48), (x, y - 0.68), (x, y + 0.68), (x, y - 0.9), (x, y + 0.9), (x, y - 1.15), (x, y + 1.15)])
             else:
-                candidates.extend([(x - 0.42, y), (x + 0.42, y), (x - 0.62, y), (x + 0.62, y), (x - 0.82, y), (x + 0.82, y)])
+                candidates.extend([(x - 0.42, y), (x + 0.42, y), (x - 0.62, y), (x + 0.62, y), (x - 0.82, y), (x + 0.82, y), (x - 1.05, y), (x + 1.05, y)])
     if direction == "TB":
         candidates.sort(key=lambda point: abs(point[1] - points[0][1]) + abs(point[0] - points[0][0]))
     else:

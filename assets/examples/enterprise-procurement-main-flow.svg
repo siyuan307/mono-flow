@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="806.40" height="2275.20" viewBox="0 0 806.40 2275.20">
+<defs>
+<marker id="mono-arrow" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L10,5 L0,10 z" fill="#000000"/></marker>
+</defs>
+<rect x="0" y="0" width="806.40" height="2275.20" fill="#ffffff"/>
+<text x="52.80" y="81.60" font-family="Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif" font-size="32.00" font-weight="700" fill="#000000">企业采购申请审批流程（主流程）</text>
+<rect x="424.17" y="120.00" width="112.00" height="43.52" rx="21.76" ry="21.76" fill="#ffffff" stroke="#000000" stroke-width="1.60"/>
+<rect x="408.17" y="220.28" width="144.00" height="52.48" fill="#ffffff" stroke="#000000" stroke-width="1.60"/>
+<rect x="408.17" y="329.53" width="144.00" height="56.03" fill="#ffffff" stroke="#000000" stroke-width="1.60"/>
+<polygon points="480.17,442.32 554.41,490.66 480.17,539.01 405.93,490.66" fill="#ffffff" stroke="#000000" stroke-width="1.60"/>
+<rect x="408.17" y="595.77" width="144.00" height="52.48" fill="#ffffff" stroke="#000000" stroke-width="1.60"/>
+<polygon points="480.17,705.02 554.41,753.36 480.17,801.71 405.93,753.36" fill="#ffffff" stroke="#000000" stroke-width="1.60"/>
+<rect x="258.73" y="725.35" width="112.00" height="56.03" rx="28.01" ry="28.01" fill="#ffffff" stroke="#000000" stroke-width="1.60"/>
+<rect x="408.17" y="858.47" width="144.00" height="52.48" fill="#ffffff" stroke="#000000" stroke-width="1.60"/>
+<polygon points="480.17,967.72 554.41,1016.06 480.17,1064.41 405.93,1016.06" fill="#ffffff" stroke="#000000" stroke-width="1.60"/>
+<polygon points="480.17,1121.17 554.41,1169.52 480.17,1217.87 405.93,1169.52" fill="#ffffff" stroke="#000000" stroke-width="1.60"/>
+<polygon points="480.17,1274.63 554.41,1322.98 480.17,1371.32 405.93,1322.98" fill="#ffffff" stroke="#000000" stroke-width="1.60"/>
+<rect x="52.80" y="1253.07" width="144.00" height="56.03" fill="#ffffff" stroke="#000000" stroke-width="1.60"/><line x1="66.24" y1="1253.07" x2="66.24" y2="1309.09" stroke="#000000" stroke-width="1.60"/><line x1="183.36" y1="1253.07" x2="183.36" y2="1309.09" stroke="#000000" stroke-width="1.60"/>
+<rect x="232.00" y="1253.07" width="144.00" height="56.03" fill="#ffffff" stroke="#000000" stroke-width="1.60"/><line x1="245.44" y1="1253.07" x2="245.44" y2="1309.09" stroke="#000000" stroke-width="1.60"/><line x1="362.56" y1="1253.07" x2="362.56" y2="1309.09" stroke="#000000" stroke-width="1.60"/>
+<polygon points="480.17,1428.09 554.41,1476.43 480.17,1524.78 405.93,1476.43" fill="#ffffff" stroke="#000000" stroke-width="1.60"/>
+<rect x="637.61" y="1146.13" width="112.00" height="56.03" rx="28.01" ry="28.01" fill="#ffffff" stroke="#000000" stroke-width="1.60"/>
+<rect x="408.17" y="1581.54" width="144.00" height="52.48" fill="#ffffff" stroke="#000000" stroke-width="1.60"/><line x1="421.61" y1="1581.54" x2="421.61" y2="1634.02" stroke="#000000" stroke-width="1.60"/><line x1="538.73" y1="1581.54" x2="538.73" y2="1634.02" stroke="#000000" stroke-width="1.60"/>
+<rect x="408.17" y="1690.79" width="144.00" height="52.48" fill="#ffffff" stroke="#000000" stroke-width="1.60"/>
+<polygon points="480.17,1800.03 554.41,1848.38 480.17,1896.72 405.93,1848.38" fill="#ffffff" stroke="#000000" stroke-width="1.60"/>
+<path d="M 408.17,1953.49 L 552.17,1953.49 L 552.17,2005.30 Q 516.17,2015.90 480.17,2005.30 T 408.17,2005.30 Z" fill="#ffffff" stroke="#000000" stroke-width="1.60"/>
+<rect x="637.61" y="1954.91" width="112.00" height="56.03" rx="28.01" ry="28.01" fill="#ffffff" stroke="#000000" stroke-width="1.60"/>
+<rect x="228.97" y="2070.56" width="144.00" height="56.03" fill="#ffffff" stroke="#000000" stroke-width="1.60"/>
+<path d="M 408.17,2069.13 L 552.17,2069.13 L 552.17,2120.94 Q 516.17,2131.54 480.17,2120.94 T 408.17,2120.94 Z" fill="#ffffff" stroke="#000000" stroke-width="1.60"/>
+<rect x="424.17" y="2184.77" width="112.00" height="43.52" rx="21.76" ry="21.76" fill="#ffffff" stroke="#000000" stroke-width="1.60"/>
+<text x="480.17" y="141.76" font-family="Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif" font-size="16.00" fill="#000000" text-anchor="middle" dominant-baseline="middle">开始</text>
+<text x="480.17" y="246.52" font-family="Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif" font-size="16.00" fill="#000000" text-anchor="middle" dominant-baseline="middle">提交采购申请</text>
+<text x="480.17" y="347.54" font-family="Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif" font-size="16.00" fill="#000000" text-anchor="middle" dominant-baseline="middle">校验必填字段与</text><text x="480.17" y="367.54" font-family="Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif" font-size="16.00" fill="#000000" text-anchor="middle" dominant-baseline="middle">预算编码</text>
+<text x="480.17" y="480.66" font-family="Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif" font-size="16.00" fill="#000000" text-anchor="middle" dominant-baseline="middle">校验是否</text><text x="480.17" y="500.66" font-family="Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif" font-size="16.00" fill="#000000" text-anchor="middle" dominant-baseline="middle">通过？</text>
+<text x="480.17" y="622.01" font-family="Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif" font-size="16.00" fill="#000000" text-anchor="middle" dominant-baseline="middle">查询预算数据库</text>
+<text x="480.17" y="743.36" font-family="Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif" font-size="16.00" fill="#000000" text-anchor="middle" dominant-baseline="middle">预算是否</text><text x="480.17" y="763.36" font-family="Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif" font-size="16.00" fill="#000000" text-anchor="middle" dominant-baseline="middle">充足？</text>
+<text x="314.73" y="743.36" font-family="Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif" font-size="16.00" fill="#000000" text-anchor="middle" dominant-baseline="middle">预算调整（</text><text x="314.73" y="763.36" font-family="Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif" font-size="16.00" fill="#000000" text-anchor="middle" dominant-baseline="middle">第2页）</text>
+<text x="480.17" y="884.71" font-family="Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif" font-size="16.00" fill="#000000" text-anchor="middle" dominant-baseline="middle">部门主管审批</text>
+<text x="480.17" y="1006.06" font-family="Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif" font-size="16.00" fill="#000000" text-anchor="middle" dominant-baseline="middle">主管是否</text><text x="480.17" y="1026.06" font-family="Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif" font-size="16.00" fill="#000000" text-anchor="middle" dominant-baseline="middle">通过？</text>
+<text x="480.17" y="1159.52" font-family="Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif" font-size="16.00" fill="#000000" text-anchor="middle" dominant-baseline="middle">采购金额</text><text x="480.17" y="1179.52" font-family="Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif" font-size="16.00" fill="#000000" text-anchor="middle" dominant-baseline="middle">区间？</text>
+<text x="480.17" y="1312.98" font-family="Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif" font-size="16.00" fill="#000000" text-anchor="middle" dominant-baseline="middle">主管终审</text><text x="480.17" y="1332.98" font-family="Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif" font-size="16.00" fill="#000000" text-anchor="middle" dominant-baseline="middle">通过？</text>
+<text x="124.80" y="1271.08" font-family="Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif" font-size="16.00" fill="#000000" text-anchor="middle" dominant-baseline="middle">采购/财务并行会</text><text x="124.80" y="1291.08" font-family="Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif" font-size="16.00" fill="#000000" text-anchor="middle" dominant-baseline="middle">签</text>
+<text x="304.00" y="1271.08" font-family="Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif" font-size="16.00" fill="#000000" text-anchor="middle" dominant-baseline="middle">法务→总经理＋</text><text x="304.00" y="1291.08" font-family="Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif" font-size="16.00" fill="#000000" text-anchor="middle" dominant-baseline="middle">并行会签</text>
+<text x="480.17" y="1466.43" font-family="Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif" font-size="16.00" fill="#000000" text-anchor="middle" dominant-baseline="middle">全部审批</text><text x="480.17" y="1486.43" font-family="Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif" font-size="16.00" fill="#000000" text-anchor="middle" dominant-baseline="middle">通过？</text>
+<text x="693.61" y="1164.15" font-family="Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif" font-size="16.00" fill="#000000" text-anchor="middle" dominant-baseline="middle">退回处理（</text><text x="693.61" y="1184.15" font-family="Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif" font-size="16.00" fill="#000000" text-anchor="middle" dominant-baseline="middle">第2页）</text>
+<text x="480.17" y="1607.78" font-family="Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif" font-size="16.00" fill="#000000" text-anchor="middle" dominant-baseline="middle">采购执行子流程</text>
+<text x="480.17" y="1717.03" font-family="Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif" font-size="16.00" fill="#000000" text-anchor="middle" dominant-baseline="middle">到货验收</text>
+<text x="480.17" y="1838.38" font-family="Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif" font-size="16.00" fill="#000000" text-anchor="middle" dominant-baseline="middle">验收是否</text><text x="480.17" y="1858.38" font-family="Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif" font-size="16.00" fill="#000000" text-anchor="middle" dominant-baseline="middle">合格？</text>
+<text x="480.17" y="1982.93" font-family="Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif" font-size="16.00" fill="#000000" text-anchor="middle" dominant-baseline="middle">生成退货文档</text>
+<text x="693.61" y="1972.93" font-family="Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif" font-size="16.00" fill="#000000" text-anchor="middle" dominant-baseline="middle">返回采购执</text><text x="693.61" y="1992.93" font-family="Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif" font-size="16.00" fill="#000000" text-anchor="middle" dominant-baseline="middle">行（第4页）</text>
+<text x="300.97" y="2088.57" font-family="Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif" font-size="16.00" fill="#000000" text-anchor="middle" dominant-baseline="middle">查询付款账户并</text><text x="300.97" y="2108.57" font-family="Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif" font-size="16.00" fill="#000000" text-anchor="middle" dominant-baseline="middle">付款</text>
+<text x="480.17" y="2088.57" font-family="Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif" font-size="16.00" fill="#000000" text-anchor="middle" dominant-baseline="middle">生成付款凭证并</text><text x="480.17" y="2108.57" font-family="Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif" font-size="16.00" fill="#000000" text-anchor="middle" dominant-baseline="middle">归档</text>
+<text x="480.17" y="2206.53" font-family="Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif" font-size="16.00" fill="#000000" text-anchor="middle" dominant-baseline="middle">结束</text>
+<polyline points="480.17,163.52 480.17,191.90 480.17,210.04 480.17,220.28" fill="none" stroke="#000000" stroke-width="1.60" marker-end="url(#mono-arrow)"/>
+<polyline points="480.17,272.76 480.17,301.14 480.17,319.29 480.17,329.53" fill="none" stroke="#000000" stroke-width="1.60" marker-end="url(#mono-arrow)"/>
+<polyline points="480.17,385.55 480.17,413.93 480.17,432.08 480.17,442.32" fill="none" stroke="#000000" stroke-width="1.60" marker-end="url(#mono-arrow)"/>
+<polyline points="480.17,539.01 480.17,585.53 480.17,595.77" fill="none" stroke="#000000" stroke-width="1.60" marker-end="url(#mono-arrow)"/>
+<polyline points="554.41,490.66 615.21,490.66 615.21,1174.15 637.61,1174.15" fill="none" stroke="#000000" stroke-width="1.60" stroke-dasharray="7,5" marker-end="url(#mono-arrow)"/>
+<polyline points="480.17,648.25 480.17,676.63 480.17,694.78 480.17,705.02" fill="none" stroke="#000000" stroke-width="1.60" marker-end="url(#mono-arrow)"/>
+<polyline points="405.93,753.36 370.73,753.36" fill="none" stroke="#000000" stroke-width="1.60" stroke-dasharray="7,5" marker-end="url(#mono-arrow)"/>
+<polyline points="480.17,801.71 480.17,848.23 480.17,858.47" fill="none" stroke="#000000" stroke-width="1.60" marker-end="url(#mono-arrow)"/>
+<polyline points="480.17,910.95 480.17,939.33 480.17,957.48 480.17,967.72" fill="none" stroke="#000000" stroke-width="1.60" marker-end="url(#mono-arrow)"/>
+<polyline points="554.41,1016.06 615.21,1016.06 615.21,1174.15 637.61,1174.15" fill="none" stroke="#000000" stroke-width="1.60" stroke-dasharray="7,5" marker-end="url(#mono-arrow)"/>
+<polyline points="480.17,1064.41 480.17,1110.93 480.17,1121.17" fill="none" stroke="#000000" stroke-width="1.60" marker-end="url(#mono-arrow)"/>
+<polyline points="480.17,1217.87 480.17,1264.39 480.17,1274.63" fill="none" stroke="#000000" stroke-width="1.60" marker-end="url(#mono-arrow)"/>
+<polyline points="480.17,1371.32 480.17,1417.85 480.17,1428.09" fill="none" stroke="#000000" stroke-width="1.60" marker-end="url(#mono-arrow)"/>
+<polyline points="554.41,1322.98 615.21,1322.98 615.21,1174.15 637.61,1174.15" fill="none" stroke="#000000" stroke-width="1.60" stroke-dasharray="7,5" marker-end="url(#mono-arrow)"/>
+<polyline points="405.93,1169.52 124.80,1169.52 124.80,1253.07" fill="none" stroke="#000000" stroke-width="1.60" marker-end="url(#mono-arrow)"/>
+<polyline points="124.80,1309.09 124.80,1476.43 405.93,1476.43" fill="none" stroke="#000000" stroke-width="1.60" marker-end="url(#mono-arrow)"/>
+<polyline points="405.93,1169.52 304.00,1169.52 304.00,1253.07" fill="none" stroke="#000000" stroke-width="1.60" marker-end="url(#mono-arrow)"/>
+<polyline points="304.00,1309.09 304.00,1476.43 405.93,1476.43" fill="none" stroke="#000000" stroke-width="1.60" marker-end="url(#mono-arrow)"/>
+<polyline points="480.17,1524.78 480.17,1571.30 480.17,1581.54" fill="none" stroke="#000000" stroke-width="1.60" marker-end="url(#mono-arrow)"/>
+<polyline points="554.41,1476.43 615.21,1476.44 615.21,1174.15 637.61,1174.15" fill="none" stroke="#000000" stroke-width="1.60" stroke-dasharray="7,5" marker-end="url(#mono-arrow)"/>
+<polyline points="480.17,1634.02 480.17,1662.40 480.17,1680.55 480.17,1690.79" fill="none" stroke="#000000" stroke-width="1.60" marker-end="url(#mono-arrow)"/>
+<polyline points="480.17,1743.27 480.17,1771.65 480.17,1789.79 480.17,1800.03" fill="none" stroke="#000000" stroke-width="1.60" marker-end="url(#mono-arrow)"/>
+<polyline points="480.17,1896.72 480.17,1943.25 480.17,1953.49" fill="none" stroke="#000000" stroke-width="1.60" stroke-dasharray="7,5" marker-end="url(#mono-arrow)"/>
+<polyline points="552.17,1982.93 637.61,1982.93" fill="none" stroke="#000000" stroke-width="1.60" stroke-dasharray="7,5" marker-end="url(#mono-arrow)"/>
+<polyline points="405.93,1848.38 300.97,1848.38 300.97,2060.32 300.97,2070.56" fill="none" stroke="#000000" stroke-width="1.60" marker-end="url(#mono-arrow)"/>
+<polyline points="372.97,2098.57 408.17,2098.57" fill="none" stroke="#000000" stroke-width="1.60" marker-end="url(#mono-arrow)"/>
+<polyline points="480.17,2128.01 480.17,2156.39 480.17,2174.53 480.17,2184.77" fill="none" stroke="#000000" stroke-width="1.60" marker-end="url(#mono-arrow)"/>
+<text x="507.05" y="562.27" font-family="Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif" font-size="12.00" fill="#000000" text-anchor="middle" dominant-baseline="middle">通过</text>
+<text x="600.01" y="472.74" font-family="Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif" font-size="12.00" fill="#000000" text-anchor="middle" dominant-baseline="middle">不通过</text>
+<text x="379.53" y="709.84" font-family="Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif" font-size="12.00" fill="#000000" text-anchor="middle" dominant-baseline="middle">不足</text>
+<text x="507.05" y="824.97" font-family="Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif" font-size="12.00" fill="#000000" text-anchor="middle" dominant-baseline="middle">充足</text>
+<text x="584.81" y="998.14" font-family="Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif" font-size="12.00" fill="#000000" text-anchor="middle" dominant-baseline="middle">驳回</text>
+<text x="453.29" y="1087.67" font-family="Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif" font-size="12.00" fill="#000000" text-anchor="middle" dominant-baseline="middle">通过</text>
+<text x="440.49" y="1241.13" font-family="Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif" font-size="12.00" fill="#000000" text-anchor="middle" dominant-baseline="middle">＜ 1万元</text>
+<text x="440.49" y="1394.59" font-family="Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif" font-size="12.00" fill="#000000" text-anchor="middle" dominant-baseline="middle">终审通过</text>
+<text x="584.81" y="1340.90" font-family="Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif" font-size="12.00" fill="#000000" text-anchor="middle" dominant-baseline="middle">驳回</text>
+<text x="124.80" y="1151.60" font-family="Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif" font-size="12.00" fill="#000000" text-anchor="middle" dominant-baseline="middle">1–5万元</text>
+<text x="304.00" y="1151.60" font-family="Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif" font-size="12.00" fill="#000000" text-anchor="middle" dominant-baseline="middle">＞ 5万元</text>
+<text x="507.05" y="1548.04" font-family="Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif" font-size="12.00" fill="#000000" text-anchor="middle" dominant-baseline="middle">通过</text>
+<text x="584.81" y="1458.51" font-family="Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif" font-size="12.00" fill="#000000" text-anchor="middle" dominant-baseline="middle">驳回</text>
+<text x="519.85" y="1919.98" font-family="Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif" font-size="12.00" fill="#000000" text-anchor="middle" dominant-baseline="middle">不合格</text>
+<text x="594.89" y="1965.01" font-family="Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif" font-size="12.00" fill="#000000" text-anchor="middle" dominant-baseline="middle">重新下单</text>
+<text x="379.69" y="1830.46" font-family="Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif" font-size="12.00" fill="#000000" text-anchor="middle" dominant-baseline="middle">合格</text>
+<text x="381.77" y="2055.05" font-family="Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif" font-size="12.00" fill="#000000" text-anchor="middle" dominant-baseline="middle">成功</text>
+</svg>

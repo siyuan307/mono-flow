@@ -33,4 +33,4 @@
 
 ## Output Policy
 
-Always keep `flow.spec.json` as the canonical source. Renderers are replaceable adapters. If a renderer is unavailable, generate its source and report that rendering was not performed.
+Always keep `flow.spec.json` as the canonical source. Renderers are replaceable adapters. `scripts/flow-to-image.py` provides a standalone SVG writer plus headless-browser PNG/PDF export that reuses the mono-flow layout engine and quality gate without PowerPoint. If a renderer is unavailable, generate its source and report that rendering was not performed.

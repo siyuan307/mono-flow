@@ -68,6 +68,7 @@ Check:
 - Decision branches leave from distinct vertices.
 - Branch labels stay near the source vertex.
 - Arrow entries are perpendicular to target boundaries.
+- Clear TB side entries use one L-shaped bend: down, then right; no extra down segment after the horizontal turn.
 
 ### Horizontal (LR)
 
@@ -78,3 +79,93 @@ Check:
 - The same semantic rules hold in LR layout.
 - Positive skip branches route process targets below and data targets above.
 - No route crosses a node or leaves the slide bounds.
+
+## 6. Shared Right Return Bus
+
+Use this when several approval decisions reject into the same return handler:
+
+```json
+{
+  "layout": {
+    "rightReturnBus": {
+      "target": "return_handling",
+      "edgeIds": ["e_validate_fail", "e_supervisor_reject", "e_final_reject"]
+    }
+  }
+}
+```
+
+Expected routing:
+
+- Keep one return node on the right.
+- Keep binary positive branches straight down from the bottom vertex.
+- Use the left recess only when the right vertex is occupied by a return-bus edge and the same decision has another forward branch.
+- Stack secondary forward branches on the left and share the final trunk when they converge.
+- Merge rejection branches into the shared right-side vertical bus.
+- Keep every final arrow segment perpendicular to the target boundary.
+
+## 7. Shared Conditional Branch Trunk
+
+Use this when several amount or condition branches leave the same decision and share a path before splitting:
+
+```json
+{
+  "layout": {
+    "sharedBranches": [
+      {
+        "source": "amount_decision",
+        "edgeIds": ["e_mid_amount", "e_high_amount"],
+        "side": "left"
+      }
+    ]
+  }
+}
+```
+
+Expected routing:
+
+- Both edges leave the decision from the same vertex.
+- They share the initial trunk.
+- Each edge drops at its target lane.
+- Condition labels sit at the fork corners, such as `1–5万元` and `>5万元`.
+
+## 8. Payment and Return Layout
+
+Use explicit hints when a return connector and payment documents need precise placement:
+
+```json
+{
+  "layout": {
+    "rightSideNodes": ["return_procurement"],
+    "leftOf": [["finance_payment", "payment_voucher"]],
+    "offsetX": { "return_doc": 1.6, "payment_voucher": 1.6, "end_success": 1.6 },
+    "offsetY": { "payment_voucher": 1.0 },
+    "alignCenterX": [["return_doc", "payment_voucher", "end_success"]],
+    "alignCenterY": [["return_doc", "return_procurement"], ["finance_payment", "payment_voucher"]]
+  }
+}
+```
+
+Expected routing:
+
+- Return document connects horizontally to the right-side return connector.
+- Payment connects horizontally to the voucher's left edge.
+- Voucher and end share a vertical center line.
+
+## 9. Explicit Budget Branch Ports
+
+Use source and target ports together when two decision branches would otherwise overlap:
+
+```json
+{
+  "layout": {
+    "decisionPorts": { "e_budget_insufficient": "left", "e_budget_sufficient": "bottom" },
+    "targetPorts": { "e_budget_insufficient": "right", "e_budget_sufficient": "right" }
+  }
+}
+```
+
+Expected routing:
+
+- Insufficient branch leaves the diamond's left vertex and enters the adjustment node from the right.
+- Sufficient branch leaves the bottom vertex, drops down, then enters the supervisor node from the right.

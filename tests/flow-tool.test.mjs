@@ -87,6 +87,130 @@ test("rejects non-monochrome palettes", () => {
   });
 });
 
+test("accepts a valid right return bus layout", () => {
+  const spec = structuredClone(validSpec);
+  spec.layout = { rightReturnBus: { target: "fix", edgeIds: ["e2"] } };
+  withSpec(spec, (_dir, input) => {
+    const result = JSON.parse(runCli(["validate", input]));
+    assert.equal(result.ok, true);
+    assert.deepEqual(result.errors, []);
+  });
+});
+
+test("rejects a right return bus with an unknown target", () => {
+  const spec = structuredClone(validSpec);
+  spec.layout = { rightReturnBus: { target: "missing", edgeIds: ["e2"] } };
+  withSpec(spec, (_dir, input) => {
+    assert.throws(() => runCli(["validate", input]), (error) => {
+      const result = JSON.parse(error.stdout);
+      assert.ok(result.errors.some((item) => item.code === "RIGHT_RETURN_BUS_UNKNOWN_TARGET"));
+      return true;
+    });
+  });
+});
+
+test("rejects a right return bus edge that does not target the bus", () => {
+  const spec = structuredClone(validSpec);
+  spec.layout = { rightReturnBus: { target: "fix", edgeIds: ["e3"] } };
+  withSpec(spec, (_dir, input) => {
+    assert.throws(() => runCli(["validate", input]), (error) => {
+      const result = JSON.parse(error.stdout);
+      assert.ok(result.errors.some((item) => item.code === "RIGHT_RETURN_BUS_EDGE_TARGET"));
+      return true;
+    });
+  });
+});
+
+test("rejects a right return bus in LR direction", () => {
+  const spec = structuredClone(validSpec);
+  spec.direction = "LR";
+  spec.layout = { rightReturnBus: { target: "fix", edgeIds: ["e2"] } };
+  withSpec(spec, (_dir, input) => {
+    assert.throws(() => runCli(["validate", input]), (error) => {
+      const result = JSON.parse(error.stdout);
+      assert.ok(result.errors.some((item) => item.code === "RIGHT_RETURN_BUS_REQUIRES_TB"));
+      return true;
+    });
+  });
+});
+
+test("accepts a valid shared branch group", () => {
+  const spec = structuredClone(validSpec);
+  spec.layout = { sharedBranches: [{ source: "check", edgeIds: ["e2", "e3"], side: "left" }] };
+  withSpec(spec, (_dir, input) => {
+    const result = JSON.parse(runCli(["validate", input]));
+    assert.equal(result.ok, true);
+    assert.deepEqual(result.errors, []);
+  });
+});
+
+test("rejects a shared branch group with an unknown source", () => {
+  const spec = structuredClone(validSpec);
+  spec.layout = { sharedBranches: [{ source: "missing", edgeIds: ["e2", "e3"] }] };
+  withSpec(spec, (_dir, input) => {
+    assert.throws(() => runCli(["validate", input]), (error) => {
+      const result = JSON.parse(error.stdout);
+      assert.ok(result.errors.some((item) => item.code === "SHARED_BRANCH_UNKNOWN_SOURCE"));
+      return true;
+    });
+  });
+});
+
+test("accepts valid alignment and side placement hints", () => {
+  const spec = structuredClone(validSpec);
+  spec.layout = {
+    rightSideNodes: ["fix"],
+    leftOf: [["fix", "end"]],
+    offsetX: { fix: 0.5 },
+    offsetY: { fix: 0.25 },
+    decisionPorts: { e2: "left" },
+    targetPorts: { e2: "right" },
+    alignCenterX: [["fix", "end"]],
+    alignCenterY: [["fix", "end"]],
+  };
+  withSpec(spec, (_dir, input) => {
+    const result = JSON.parse(runCli(["validate", input]));
+    assert.equal(result.ok, true);
+    assert.deepEqual(result.errors, []);
+  });
+});
+
+test("rejects layout hints that reference unknown nodes", () => {
+  const spec = structuredClone(validSpec);
+  spec.layout = { rightSideNodes: ["missing"] };
+  withSpec(spec, (_dir, input) => {
+    assert.throws(() => runCli(["validate", input]), (error) => {
+      const result = JSON.parse(error.stdout);
+      assert.ok(result.errors.some((item) => item.code === "INVALID_RIGHT_SIDE_NODES"));
+      return true;
+    });
+  });
+});
+
+test("rejects decision ports on non-decision edges", () => {
+  const spec = structuredClone(validSpec);
+  spec.layout = { decisionPorts: { e1: "bottom" } };
+  withSpec(spec, (_dir, input) => {
+    assert.throws(() => runCli(["validate", input]), (error) => {
+      const result = JSON.parse(error.stdout);
+      assert.ok(result.errors.some((item) => item.code === "INVALID_DECISION_PORTS"));
+      return true;
+    });
+  });
+});
+
+test("rejects target ports on unknown edges", () => {
+  const spec = structuredClone(validSpec);
+  spec.layout = { targetPorts: { missing: "left" } };
+  withSpec(spec, (_dir, input) => {
+    assert.throws(() => runCli(["validate", input]), (error) => {
+      const result = JSON.parse(error.stdout);
+      assert.ok(result.errors.some((item) => item.code === "INVALID_TARGET_PORTS"));
+      return true;
+    });
+  });
+});
+
 test("renders Mermaid, D2, PlantUML and DOT sources", () => {
   withSpec(validSpec, (dir, input) => {
     for (const format of ["mermaid", "d2", "plantuml", "dot"]) {

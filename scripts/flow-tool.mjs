@@ -69,6 +69,171 @@ function validateSpec(spec) {
     indegree.set(edge.to, indegree.get(edge.to) + 1);
   }
 
+  if (spec.layout !== undefined) {
+    if (!spec.layout || typeof spec.layout !== "object" || Array.isArray(spec.layout)) {
+      issue(errors, "INVALID_LAYOUT", "layout must be an object", "layout");
+    } else if (spec.layout.rightReturnBus !== undefined) {
+      const bus = spec.layout.rightReturnBus;
+      const path = "layout.rightReturnBus";
+      if (!bus || typeof bus !== "object" || Array.isArray(bus)) {
+        issue(errors, "INVALID_RIGHT_RETURN_BUS", "layout.rightReturnBus must be an object", path);
+      } else {
+        if (spec.direction !== "TB") issue(errors, "RIGHT_RETURN_BUS_REQUIRES_TB", "layout.rightReturnBus requires TB direction", path);
+        if (typeof bus.target !== "string" || !nodeIds.has(bus.target)) {
+          issue(errors, "RIGHT_RETURN_BUS_UNKNOWN_TARGET", "layout.rightReturnBus.target must reference an existing node", `${path}.target`);
+        }
+        if (!Array.isArray(bus.edgeIds) || bus.edgeIds.length === 0) {
+          issue(errors, "RIGHT_RETURN_BUS_INVALID_EDGE_IDS", "layout.rightReturnBus.edgeIds must be a non-empty array", `${path}.edgeIds`);
+        } else if (new Set(bus.edgeIds).size !== bus.edgeIds.length) {
+          issue(errors, "RIGHT_RETURN_BUS_INVALID_EDGE_IDS", "layout.rightReturnBus.edgeIds must be unique", `${path}.edgeIds`);
+        } else {
+          const edgeMap = new Map(edges.map((edge) => [edge.id, edge]));
+          const nodeMap = new Map(nodes.map((node) => [node.id, node]));
+          for (const edgeId of bus.edgeIds) {
+            const edge = edgeMap.get(edgeId);
+            if (!edge) {
+              issue(errors, "RIGHT_RETURN_BUS_UNKNOWN_EDGE", `layout.rightReturnBus references unknown edge: ${edgeId}`, `${path}.edgeIds`);
+              continue;
+            }
+            if (edge.to !== bus.target) {
+              issue(errors, "RIGHT_RETURN_BUS_EDGE_TARGET", `layout.rightReturnBus edge must target the bus node: ${edgeId}`, `${path}.edgeIds`);
+            }
+            if (nodeMap.get(edge.from)?.type !== "decision") {
+              issue(errors, "RIGHT_RETURN_BUS_SOURCE_NOT_DECISION", `layout.rightReturnBus edge source must be a decision: ${edgeId}`, `${path}.edgeIds`);
+            }
+          }
+        }
+      }
+    }
+  }
+
+  if (spec.layout?.sharedBranches !== undefined) {
+    const groups = spec.layout.sharedBranches;
+    if (!Array.isArray(groups)) {
+      issue(errors, "SHARED_BRANCH_INVALID", "layout.sharedBranches must be an array", "layout.sharedBranches");
+    } else {
+      const edgeMap = new Map(edges.map((edge) => [edge.id, edge]));
+      const nodeMap = new Map(nodes.map((node) => [node.id, node]));
+      for (const [index, group] of groups.entries()) {
+        const path = `layout.sharedBranches[${index}]`;
+        if (!group || typeof group !== "object" || Array.isArray(group)) {
+          issue(errors, "SHARED_BRANCH_INVALID", "each layout.sharedBranches item must be an object", path);
+          continue;
+        }
+        if (typeof group.source !== "string" || !nodeIds.has(group.source) || nodeMap.get(group.source)?.type !== "decision") {
+          issue(errors, "SHARED_BRANCH_UNKNOWN_SOURCE", "layout.sharedBranches.source must reference a decision node", `${path}.source`);
+        }
+        if (spec.direction !== "TB") issue(errors, "SHARED_BRANCH_REQUIRES_TB", "layout.sharedBranches requires TB direction", path);
+        if (group.side !== undefined && !["left", "right"].includes(group.side)) {
+          issue(errors, "SHARED_BRANCH_INVALID_SIDE", "layout.sharedBranches.side must be left or right", `${path}.side`);
+        }
+        if (!Array.isArray(group.edgeIds) || group.edgeIds.length < 2) {
+          issue(errors, "SHARED_BRANCH_INVALID_EDGE_IDS", "layout.sharedBranches.edgeIds must contain at least two edges", `${path}.edgeIds`);
+        } else if (new Set(group.edgeIds).size !== group.edgeIds.length) {
+          issue(errors, "SHARED_BRANCH_INVALID_EDGE_IDS", "layout.sharedBranches.edgeIds must be unique", `${path}.edgeIds`);
+        } else {
+          for (const edgeId of group.edgeIds) {
+            const edge = edgeMap.get(edgeId);
+            if (!edge) {
+              issue(errors, "SHARED_BRANCH_UNKNOWN_EDGE", `layout.sharedBranches references unknown edge: ${edgeId}`, `${path}.edgeIds`);
+              continue;
+            }
+            if (edge.from !== group.source) {
+              issue(errors, "SHARED_BRANCH_EDGE_SOURCE", `layout.sharedBranches edge must start at the source: ${edgeId}`, `${path}.edgeIds`);
+            }
+          }
+        }
+      }
+    }
+  }
+
+  if (spec.layout?.rightSideNodes !== undefined) {
+    const nodes = spec.layout.rightSideNodes;
+    if (!Array.isArray(nodes) || nodes.some((id) => !nodeIds.has(id)) || new Set(nodes).size !== nodes.length) {
+      issue(errors, "INVALID_RIGHT_SIDE_NODES", "layout.rightSideNodes must contain unique existing node IDs", "layout.rightSideNodes");
+    }
+  }
+  for (const key of ["alignCenterX", "alignCenterY"]) {
+    if (spec.layout?.[key] === undefined) continue;
+    const groups = spec.layout[key];
+    if (!Array.isArray(groups)) {
+      issue(errors, "INVALID_ALIGNMENT_GROUP", `layout.${key} must be an array`, `layout.${key}`);
+      continue;
+    }
+    for (const [index, group] of groups.entries()) {
+      if (!Array.isArray(group) || group.length < 2 || group.some((id) => !nodeIds.has(id)) || new Set(group).size !== group.length) {
+        issue(errors, "INVALID_ALIGNMENT_GROUP", `layout.${key}[${index}] must contain at least two unique existing node IDs`, `layout.${key}[${index}]`);
+      }
+    }
+  }
+  if (spec.layout?.leftOf !== undefined) {
+    const pairs = spec.layout.leftOf;
+    if (!Array.isArray(pairs) || pairs.some((pair) => !Array.isArray(pair) || pair.length !== 2 || pair.some((id) => !nodeIds.has(id)))) {
+      issue(errors, "INVALID_LEFT_OF", "layout.leftOf must contain pairs of existing node IDs", "layout.leftOf");
+    }
+  }
+  if (spec.layout?.offsetX !== undefined) {
+    const offsets = spec.layout.offsetX;
+    if (!offsets || typeof offsets !== "object" || Array.isArray(offsets) || Object.entries(offsets).some(([id, value]) => !nodeIds.has(id) || typeof value !== "number" || !Number.isFinite(value))) {
+      issue(errors, "INVALID_OFFSET_X", "layout.offsetX must map existing node IDs to finite numbers", "layout.offsetX");
+    }
+  }
+  if (spec.layout?.offsetY !== undefined) {
+    const offsets = spec.layout.offsetY;
+    if (!offsets || typeof offsets !== "object" || Array.isArray(offsets) || Object.entries(offsets).some(([id, value]) => !nodeIds.has(id) || typeof value !== "number" || !Number.isFinite(value))) {
+      issue(errors, "INVALID_OFFSET_Y", "layout.offsetY must map existing node IDs to finite numbers", "layout.offsetY");
+    }
+  }
+  if (spec.layout?.decisionPorts !== undefined) {
+    const ports = spec.layout.decisionPorts;
+    const edgeMap = new Map(edges.map((edge) => [edge.id, edge]));
+    const nodeMap = new Map(nodes.map((node) => [node.id, node]));
+    if (!ports || typeof ports !== "object" || Array.isArray(ports)) {
+      issue(errors, "INVALID_DECISION_PORTS", "layout.decisionPorts must be an object", "layout.decisionPorts");
+    } else {
+      for (const [edgeId, side] of Object.entries(ports)) {
+        const edge = edgeMap.get(edgeId);
+        if (!edge || nodeMap.get(edge.from)?.type !== "decision") {
+          issue(errors, "INVALID_DECISION_PORTS", `layout.decisionPorts references a non-decision edge: ${edgeId}`, "layout.decisionPorts");
+        }
+        if (!["top", "right", "bottom", "left"].includes(side)) {
+          issue(errors, "INVALID_DECISION_PORTS", `layout.decisionPorts has an invalid side for ${edgeId}`, "layout.decisionPorts");
+        }
+      }
+    }
+  }
+
+  if (spec.layout?.targetPorts !== undefined) {
+    const ports = spec.layout.targetPorts;
+    const edgeMap = new Map(edges.map((edge) => [edge.id, edge]));
+    if (!ports || typeof ports !== "object" || Array.isArray(ports)) {
+      issue(errors, "INVALID_TARGET_PORTS", "layout.targetPorts must be an object", "layout.targetPorts");
+    } else {
+      for (const [edgeId, side] of Object.entries(ports)) {
+        if (!edgeMap.has(edgeId)) {
+          issue(errors, "INVALID_TARGET_PORTS", `layout.targetPorts references an unknown edge: ${edgeId}`, "layout.targetPorts");
+        }
+        if (!["top", "right", "bottom", "left"].includes(side)) {
+          issue(errors, "INVALID_TARGET_PORTS", `layout.targetPorts has an invalid side for ${edgeId}`, "layout.targetPorts");
+        }
+      }
+    }
+  }
+
+  if (spec.layout?.spine !== undefined) {
+    const spine = spec.layout.spine;
+    if (!spine || typeof spine !== "object" || Array.isArray(spine)) {
+      issue(errors, "INVALID_SPINE", "layout.spine must be an object", "layout.spine");
+    } else {
+      const ids = spine.ids;
+      if (!Array.isArray(ids) || ids.length < 2) {
+        issue(errors, "INVALID_SPINE", "layout.spine.ids must contain at least two node IDs", "layout.spine.ids");
+      } else if (new Set(ids).size !== ids.length || ids.some((id) => !nodeIds.has(id))) {
+        issue(errors, "INVALID_SPINE", "layout.spine.ids must be unique existing node IDs", "layout.spine.ids");
+      }
+    }
+  }
+
   const queue = [...nodeIds].filter((id) => indegree.get(id) === 0);
   const visited = new Set();
   while (queue.length) {

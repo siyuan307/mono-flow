@@ -66,11 +66,17 @@ Keep node labels verb-first where possible: “提取特征”, “筛选候选�
 - Route adjacent edges through dedicated gap lanes with distributed ports.
 - Render each edge as one continuous open freeform polyline; never split one edge into disconnected connectors.
 - The final segment must be perpendicular to the boundary of the target node.
+- For TB side entries from above, prefer a single L-shaped route: vertical departure, then horizontal entry into the target's left or right boundary. Avoid an extra vertical segment after the horizontal turn; let converging edges share the final horizontal trunk.
+- Use explicit layout hints for off-page returns and payment/document clusters: place return connectors on the right, align related document centers, keep same-row links horizontal, and keep the final document-to-end link vertical.
+- Use `layout.decisionPorts` when a branch must leave from a specific diamond vertex and `layout.targetPorts` when it must enter a specific target boundary; the first node in an alignment group is the reference.
+- Use `layout.spine` to keep the main axis centered with equal edge-to-edge gaps; anchor to the top and bottom blocks and grow the trunk rather than crowding the middle.
 - Route overlap and crossing are allowed; routes may share trunks, branches, and arrowheads when layout benefits.
 - Non-decision outgoing edges from the same source use one source port and one shared trunk, then fork at a common point.
-- Decision outgoing edges use distinct vertices; match the source vertex to the target side and approach direction.
+- Decision outgoing edges normally use distinct vertices; match the source vertex to the target side and approach direction.
+- For `layout.sharedBranches`, conditional edges from one decision share one source vertex and a common trunk. Split at each target lane and place the condition label at the fork corner, not near the source diamond.
 - All incoming edges using the same target side merge at a common point, then share one final trunk and one target port.
 - Center-align a decision's main forward child with the decision so the main trunk continues straight.
+- For `layout.rightReturnBus` in TB layout, reserve the right side for one shared return node and its vertical bus. Binary decisions keep the main positive branch straight down from the bottom vertex to the next top boundary. Use a left recess only when the right vertex is already occupied by a return-bus edge and the same decision has a second forward branch; route that additional branch left, down, then into the clearest target side. Stack secondary forward branches on the left, and let converging outputs share the final target trunk. Reject branches leave from the right vertex and merge into the right bus; never duplicate the return node per branch.
 - Ordinary multi-way adjacent forks enter the target top edge in TB layout or the left edge in LR layout.
 - In LR layout, a decision's positive skip branch routes below for process/subprocess targets and above for data/document/terminator targets.
 - Choose target sides from relative position: left side for sources on the right, right side for sources on the left, top side for sources below.

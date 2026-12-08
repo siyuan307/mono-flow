@@ -72,7 +72,360 @@ COMPLEX_SPEC = {
 }
 
 
+PAYMENT_LAYOUT_SPEC = {
+    "version": 1,
+    "title": "付款底部布局",
+    "direction": "TB",
+    "style": {"palette": "mono", "fontFamily": "Microsoft YaHei", "fontSize": 18},
+    "layout": {
+        "spine": {"ids": ["inspection", "return_doc", "payment_voucher", "end_success"]},
+        "leftOf": [["finance_payment", "payment_voucher"]],
+        "rightSideNodes": ["return_procurement"],
+        "alignCenterY": [["payment_voucher", "finance_payment"], ["return_doc", "return_procurement"]],
+    },
+    "nodes": [
+        {"id": "inspection", "type": "decision", "label": "验收是否合格？"},
+        {"id": "return_doc", "type": "document", "label": "生成退货文档"},
+        {"id": "finance_payment", "type": "process", "label": "财务付款"},
+        {"id": "payment_voucher", "type": "document", "label": "生成付款凭证并归档"},
+        {"id": "return_procurement", "type": "terminator", "label": "返回采购执行"},
+        {"id": "end_success", "type": "terminator", "label": "结束"},
+    ],
+    "edges": [
+        {"id": "e1", "from": "inspection", "to": "return_doc", "label": "不合格", "style": "dashed"},
+        {"id": "e2", "from": "inspection", "to": "finance_payment", "label": "合格"},
+        {"id": "e4", "from": "finance_payment", "to": "payment_voucher", "label": "成功"},
+        {"id": "e5", "from": "return_doc", "to": "return_procurement", "label": "重新下单", "style": "dashed"},
+        {"id": "e6", "from": "payment_voucher", "to": "end_success"},
+    ],
+}
+
+RIGHT_RETURN_SPEC = {
+    "version": 1,
+    "title": "右侧共享退回主干",
+    "direction": "TB",
+    "style": {"palette": "mono", "fontFamily": "Microsoft YaHei", "fontSize": 18},
+    "layout": {"rightReturnBus": {"target": "return_bus", "edgeIds": ["e2", "e4"]}},
+    "nodes": [
+        {"id": "start", "type": "terminator", "label": "开始"},
+        {"id": "d1", "type": "decision", "label": "主管是否通过？"},
+        {"id": "d2", "type": "decision", "label": "终审是否通过？"},
+        {"id": "end", "type": "terminator", "label": "进入采购执行"},
+        {"id": "return_bus", "type": "terminator", "label": "退回处理"},
+    ],
+    "edges": [
+        {"id": "e1", "from": "start", "to": "d1"},
+        {"id": "e2", "from": "d1", "to": "return_bus", "label": "驳回", "style": "dashed"},
+        {"id": "e3", "from": "d1", "to": "d2", "label": "通过"},
+        {"id": "e4", "from": "d2", "to": "return_bus", "label": "驳回", "style": "dashed"},
+        {"id": "e5", "from": "d2", "to": "end", "label": "通过"},
+    ],
+}
+
+RIGHT_RETURN_MULTI_SPEC = {
+    **RIGHT_RETURN_SPEC,
+    "title": "右侧共享退回主干与多正向分支",
+    "nodes": [
+        *RIGHT_RETURN_SPEC["nodes"],
+        {"id": "side", "type": "process", "label": "其他分支"},
+    ],
+    "edges": [
+        *RIGHT_RETURN_SPEC["edges"],
+        {"id": "e6", "from": "d1", "to": "side", "label": "其他"},
+    ],
+}
+
+SIDE_ENTRY_SPEC = {
+    "version": 1,
+    "title": "单弯侧向进入",
+    "direction": "TB",
+    "style": {"palette": "mono", "fontFamily": "Microsoft YaHei", "fontSize": 18},
+    "nodes": [
+        {"id": "start", "type": "terminator", "label": "开始"},
+        {"id": "source", "type": "process", "label": "部门主管审批"},
+        {"id": "dummy", "type": "process", "label": "并列节点"},
+        {"id": "target", "type": "decision", "label": "主管是否通过？"},
+    ],
+    "edges": [
+        {"id": "e1", "from": "start", "to": "source"},
+        {"id": "e2", "from": "start", "to": "dummy"},
+        {"id": "e3", "from": "source", "to": "target"},
+    ],
+}
+
+DECISION_PORT_SPEC = {
+    "version": 1,
+    "title": "显式决策端口",
+    "direction": "TB",
+    "style": {"palette": "mono", "fontFamily": "Microsoft YaHei", "fontSize": 18},
+    "layout": {"decisionPorts": {"e2": "left", "e3": "bottom"}},
+    "nodes": [
+        {"id": "start", "type": "terminator", "label": "开始"},
+        {"id": "decision", "type": "decision", "label": "是否合格？"},
+        {"id": "left", "type": "process", "label": "返工"},
+        {"id": "bottom", "type": "process", "label": "继续"},
+    ],
+    "edges": [
+        {"id": "e1", "from": "start", "to": "decision"},
+        {"id": "e2", "from": "decision", "to": "left", "label": "否"},
+        {"id": "e3", "from": "decision", "to": "bottom", "label": "是"},
+    ],
+}
+
+TARGET_PORT_SPEC = {
+    "version": 1,
+    "title": "显式目标端口",
+    "direction": "TB",
+    "style": {"palette": "mono", "fontFamily": "Microsoft YaHei", "fontSize": 18},
+    "layout": {
+        "leftOf": [["target", "source"]],
+        "alignCenterY": [["source", "target"]],
+        "targetPorts": {"e1": "right"},
+    },
+    "nodes": [
+        {"id": "source", "type": "process", "label": "来源"},
+        {"id": "target", "type": "process", "label": "目标"},
+    ],
+    "edges": [
+        {"id": "e1", "from": "source", "to": "target"},
+    ],
+}
+
+RIGHT_RETURN_CONVERGING_SPEC = {
+    "version": 1,
+    "title": "右侧共享退回主干与左侧汇聚分支",
+    "direction": "TB",
+    "style": {"palette": "mono", "fontFamily": "Microsoft YaHei", "fontSize": 18},
+    "layout": {
+        "rightReturnBus": {"target": "return_bus", "edgeIds": ["e2"]},
+        "sharedBranches": [{"source": "d1", "edgeIds": ["e4", "e5"], "side": "left"}],
+    },
+    "nodes": [
+        {"id": "start", "type": "terminator", "label": "开始"},
+        {"id": "d1", "type": "decision", "label": "金额区间？"},
+        {"id": "main", "type": "process", "label": "主分支"},
+        {"id": "left1", "type": "subprocess", "label": "采购会签"},
+        {"id": "left2", "type": "subprocess", "label": "法务会签"},
+        {"id": "join", "type": "process", "label": "全部通过"},
+        {"id": "return_bus", "type": "terminator", "label": "退回处理"},
+    ],
+    "edges": [
+        {"id": "e1", "from": "start", "to": "d1"},
+        {"id": "e2", "from": "d1", "to": "return_bus", "label": "驳回", "style": "dashed"},
+        {"id": "e3", "from": "d1", "to": "main", "label": "主分支"},
+        {"id": "e4", "from": "d1", "to": "left1", "label": "分支一"},
+        {"id": "e5", "from": "d1", "to": "left2", "label": "分支二"},
+        {"id": "e6", "from": "main", "to": "join"},
+        {"id": "e7", "from": "left1", "to": "join"},
+        {"id": "e8", "from": "left2", "to": "join"},
+    ],
+}
+
+
 class LayoutEngineTests(unittest.TestCase):
+    def test_spine_centers_nodes_and_equal_edge_gaps(self):
+        engine = load_engine()
+        spec = {
+            "version": 1,
+            "title": "中轴均匀分布",
+            "direction": "TB",
+            "style": {"palette": "mono", "fontFamily": "Microsoft YaHei", "fontSize": 18},
+            "layout": {"spine": {"ids": ["a", "b", "c", "d"]}},
+            "nodes": [
+                {"id": "a", "type": "terminator", "label": "开始"},
+                {"id": "b", "type": "decision", "label": "是否通过？"},
+                {"id": "c", "type": "process", "label": "处理步骤"},
+                {"id": "d", "type": "terminator", "label": "结束"},
+                {"id": "side", "type": "process", "label": "旁支"},
+            ],
+            "edges": [
+                {"id": "e1", "from": "a", "to": "b"},
+                {"id": "e2", "from": "b", "to": "c", "label": "是"},
+                {"id": "e3", "from": "b", "to": "side", "label": "否"},
+                {"id": "e4", "from": "c", "to": "d"},
+            ],
+        }
+        plan = engine.plan_presentation(spec)
+        self.assertTrue(plan["quality"]["ok"], plan["quality"])
+        nodes = {node["id"]: node for node in plan["nodes"]}
+        centers = [nodes[node_id]["x"] + nodes[node_id]["w"] / 2 for node_id in ["a", "b", "c", "d"]]
+        self.assertTrue(all(abs(center - centers[0]) < 1e-6 for center in centers))
+        gaps = []
+        for first, second in zip(["a", "b", "c"], ["b", "c", "d"]):
+            first_bottom = nodes[first]["y"] + nodes[first]["h"]
+            gaps.append(nodes[second]["y"] - first_bottom)
+        self.assertTrue(all(abs(gap - gaps[0]) < 1e-6 for gap in gaps))
+        self.assertGreater(gaps[0], 0)
+
+    def test_decision_ports_force_distinct_source_vertices(self):
+        engine = load_engine()
+        plan = engine.plan_presentation(DECISION_PORT_SPEC)
+        self.assertTrue(plan["quality"]["ok"], plan["quality"])
+        nodes = {node["id"]: node for node in plan["nodes"]}
+        routes = {route["edge_id"]: route for route in plan["routes"]}
+        decision = nodes["decision"]
+        left_start = routes["e2"]["points"][0]
+        bottom_start = routes["e3"]["points"][0]
+        self.assertAlmostEqual(left_start[0], decision["x"], places=4)
+        self.assertAlmostEqual(left_start[1], decision["y"] + decision["h"] / 2, places=4)
+        self.assertAlmostEqual(bottom_start[0], decision["x"] + decision["w"] / 2, places=4)
+        self.assertAlmostEqual(bottom_start[1], decision["y"] + decision["h"], places=4)
+
+    def test_routes_leave_bottom_edge_without_going_backward(self):
+        engine = load_engine()
+        plan = engine.plan_presentation(RIGHT_RETURN_SPEC)
+        self.assertTrue(plan["quality"]["ok"], plan["quality"])
+        nodes = {node["id"]: node for node in plan["nodes"]}
+        routes = {route["edge_id"]: route for route in plan["routes"]}
+        for edge_id in ["e1", "e3", "e5"]:
+            route = routes[edge_id]
+            source = nodes[route["from"]]
+            if source["type"] == "decision":
+                continue
+            bottom = source["y"] + source["h"]
+            self.assertAlmostEqual(route["points"][0][1], bottom, places=4)
+            self.assertGreaterEqual(route["points"][1][1], route["points"][0][1])
+
+    def test_target_port_forces_right_boundary_entry(self):
+        engine = load_engine()
+        plan = engine.plan_presentation(TARGET_PORT_SPEC)
+        self.assertTrue(plan["quality"]["ok"], plan["quality"])
+        nodes = {node["id"]: node for node in plan["nodes"]}
+        route = next(route for route in plan["routes"] if route["edge_id"] == "e1")
+        target = nodes["target"]
+        self.assertEqual(len(route["points"]), 2)
+        self.assertAlmostEqual(route["points"][-1][0], target["x"] + target["w"], places=4)
+        self.assertAlmostEqual(route["points"][-2][1], route["points"][-1][1], places=4)
+
+    def test_side_entry_uses_single_down_right_bend(self):
+        engine = load_engine()
+        plan = engine.plan_presentation(SIDE_ENTRY_SPEC)
+        self.assertTrue(plan["quality"]["ok"], plan["quality"])
+        nodes = {node["id"]: node for node in plan["nodes"]}
+        route = next(route for route in plan["routes"] if route["edge_id"] == "e3")
+        source = nodes["source"]
+        target = nodes["target"]
+        self.assertLess(source["x"] + source["w"] / 2, target["x"] + target["w"] / 2)
+        self.assertEqual(len(route["points"]), 3)
+        self.assertAlmostEqual(route["points"][0][0], route["points"][1][0], places=4)
+        self.assertAlmostEqual(route["points"][1][1], route["points"][2][1], places=4)
+        self.assertAlmostEqual(route["points"][2][0], target["x"], places=4)
+
+    def test_payment_layout_aligns_documents_and_uses_horizontal_connectors(self):
+        engine = load_engine()
+        plan = engine.plan_presentation(PAYMENT_LAYOUT_SPEC)
+        self.assertTrue(plan["quality"]["ok"], plan["quality"])
+        nodes = {node["id"]: node for node in plan["nodes"]}
+        routes = {route["edge_id"]: route for route in plan["routes"]}
+        self.assertGreater(nodes["return_procurement"]["x"], max(node["x"] + node["w"] for node_id, node in nodes.items() if node_id != "return_procurement"))
+        for node_id in ["return_doc", "payment_voucher", "end_success"]:
+            self.assertAlmostEqual(nodes[node_id]["x"] + nodes[node_id]["w"] / 2, nodes["return_doc"]["x"] + nodes["return_doc"]["w"] / 2, places=4)
+        self.assertAlmostEqual(nodes["return_doc"]["y"] + nodes["return_doc"]["h"] / 2, nodes["return_procurement"]["y"] + nodes["return_procurement"]["h"] / 2, places=4)
+        self.assertAlmostEqual(nodes["finance_payment"]["y"] + nodes["finance_payment"]["h"] / 2, nodes["payment_voucher"]["y"] + nodes["payment_voucher"]["h"] / 2, places=4)
+        self.assertLessEqual(nodes["return_doc"]["y"] + nodes["return_doc"]["h"], nodes["payment_voucher"]["y"])
+        self.assertLessEqual(nodes["finance_payment"]["x"] + nodes["finance_payment"]["w"], nodes["payment_voucher"]["x"])
+        self.assertEqual(len(routes["e5"]["points"]), 2)
+        self.assertAlmostEqual(routes["e5"]["points"][0][1], routes["e5"]["points"][1][1], places=4)
+        self.assertEqual(len(routes["e4"]["points"]), 2)
+        self.assertAlmostEqual(routes["e4"]["points"][0][1], routes["e4"]["points"][1][1], places=4)
+        self.assertAlmostEqual(routes["e6"]["points"][0][0], routes["e6"]["points"][-1][0], places=4)
+
+    def test_right_return_bus_keeps_binary_decisions_straight(self):
+        engine = load_engine()
+        plan = engine.plan_presentation(RIGHT_RETURN_SPEC)
+        self.assertTrue(plan["quality"]["ok"], plan["quality"])
+        nodes = {node["id"]: node for node in plan["nodes"]}
+        routes = {route["edge_id"]: route for route in plan["routes"]}
+        bus = nodes["return_bus"]
+        self.assertGreater(bus["x"], max(node["x"] + node["w"] for node_id, node in nodes.items() if node_id != "return_bus"))
+        for edge_id, source_id, target_id in [("e3", "d1", "d2"), ("e5", "d2", "end")]:
+            points = routes[edge_id]["points"]
+            source = nodes[source_id]
+            target = nodes[target_id]
+            self.assertAlmostEqual(points[0][0], source["x"] + source["w"] / 2, places=4)
+            self.assertAlmostEqual(points[0][1], source["y"] + source["h"], places=4)
+            self.assertAlmostEqual(points[-1][0], target["x"] + target["w"] / 2, places=4)
+            self.assertAlmostEqual(points[-1][1], target["y"], places=4)
+        vertical_channels = []
+        for edge_id in ["e2", "e4"]:
+            points = routes[edge_id]["points"]
+            source = nodes[routes[edge_id]["from"]]
+            self.assertAlmostEqual(points[0][0], source["x"] + source["w"], places=4)
+            vertical_channels.append({start[0] for start, end in zip(points, points[1:]) if abs(start[0] - end[0]) <= engine.EPS})
+        self.assertTrue(vertical_channels[0] & vertical_channels[1])
+
+    def test_right_return_bus_uses_recess_only_for_additional_forward_branch(self):
+        engine = load_engine()
+        plan = engine.plan_presentation(RIGHT_RETURN_MULTI_SPEC)
+        self.assertTrue(plan["quality"]["ok"], plan["quality"])
+        nodes = {node["id"]: node for node in plan["nodes"]}
+        routes = {route["edge_id"]: route for route in plan["routes"]}
+        main_points = routes["e3"]["points"]
+        source = nodes["d1"]
+        target = nodes["d2"]
+        self.assertAlmostEqual(main_points[0][0], source["x"] + source["w"] / 2, places=4)
+        self.assertAlmostEqual(main_points[-1][0], target["x"] + target["w"] / 2, places=4)
+        recess_points = routes["e6"]["points"]
+        side = nodes["side"]
+        self.assertAlmostEqual(recess_points[0][0], source["x"], places=4)
+        self.assertLess(recess_points[1][0], recess_points[0][0])
+        self.assertAlmostEqual(recess_points[1][0], recess_points[2][0], places=4)
+        self.assertAlmostEqual(recess_points[-1][0], side["x"] + side["w"] / 2, places=4)
+        self.assertAlmostEqual(recess_points[-1][1], side["y"], places=4)
+        self.assertAlmostEqual(recess_points[-2][0], recess_points[-1][0], places=4)
+
+    def test_right_return_bus_stacks_side_branches_left_and_shares_join_trunk(self):
+        engine = load_engine()
+        plan = engine.plan_presentation(RIGHT_RETURN_CONVERGING_SPEC)
+        self.assertTrue(plan["quality"]["ok"], plan["quality"])
+        nodes = {node["id"]: node for node in plan["nodes"]}
+        routes = {route["edge_id"]: route for route in plan["routes"]}
+        main = nodes["main"]
+        self.assertLess(nodes["left1"]["x"] + nodes["left1"]["w"], main["x"])
+        self.assertLess(nodes["left2"]["x"] + nodes["left2"]["w"], main["x"])
+        self.assertEqual(routes["e4"]["points"][0], routes["e5"]["points"][0])
+        self.assertEqual(len(routes["e4"]["points"]), 3)
+        self.assertEqual(len(routes["e5"]["points"]), 3)
+        labels = {label["edge_id"]: label for label in plan["labels"]}
+        for edge_id in ["e4", "e5"]:
+            fork_x = routes[edge_id]["points"][1][0]
+            label_x, label_y, label_w, label_h = labels[edge_id]["rect"]
+            self.assertAlmostEqual(label_x + label_w / 2, fork_x, places=4)
+        self.assertEqual(len(routes["e7"]["points"]), 3)
+        self.assertEqual(len(routes["e8"]["points"]), 3)
+        self.assertEqual(routes["e7"]["points"][-1], routes["e8"]["points"][-1])
+        self.assertAlmostEqual(routes["e7"]["points"][-2][1], routes["e8"]["points"][-2][1], places=4)
+        first_range = sorted((routes["e7"]["points"][-2][0], routes["e7"]["points"][-1][0]))
+        second_range = sorted((routes["e8"]["points"][-2][0], routes["e8"]["points"][-1][0]))
+        self.assertGreater(min(first_range[1], second_range[1]) - max(first_range[0], second_range[0]), 0)
+
+    def test_right_return_bus_rejects_unknown_target(self):
+        engine = load_engine()
+        spec = {**RIGHT_RETURN_SPEC, "layout": {"rightReturnBus": {"target": "missing", "edgeIds": ["e2"]}}}
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "invalid.json"
+            source.write_text(json.dumps(spec, ensure_ascii=False), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                engine.load_spec(source)
+
+    def test_shared_branches_reject_unknown_source(self):
+        engine = load_engine()
+        spec = {**RIGHT_RETURN_CONVERGING_SPEC, "layout": {"sharedBranches": [{"source": "missing", "edgeIds": ["e4", "e5"]}]}}
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "invalid.json"
+            source.write_text(json.dumps(spec, ensure_ascii=False), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                engine.load_spec(source)
+
+    def test_layout_hints_reject_unknown_node(self):
+        engine = load_engine()
+        spec = {**PAYMENT_LAYOUT_SPEC, "layout": {**PAYMENT_LAYOUT_SPEC["layout"], "rightSideNodes": ["missing"]}}
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "invalid.json"
+            source.write_text(json.dumps(spec, ensure_ascii=False), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                engine.load_spec(source)
+
     def test_long_decision_text_fits_inside_diamond(self):
         engine = load_engine()
         spec = {
